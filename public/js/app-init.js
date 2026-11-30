@@ -42,6 +42,11 @@ function wireEvents() {
     const request = state.requests.find((r) => String(r.id) === row.dataset.baId);
     if (request) openViewPanel(request);
   });
+  document.getElementById("baRegulatoryFilterBtn").addEventListener("click", (e) => {
+    const active = e.currentTarget.classList.toggle("active");
+    e.currentTarget.setAttribute("aria-pressed", String(active));
+    renderBaTable();
+  });
 
   document.getElementById("requestsBody").addEventListener("change", (e) => {
     const checkbox = e.target.closest(".row-select-checkbox");

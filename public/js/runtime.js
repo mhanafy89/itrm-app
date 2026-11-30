@@ -553,10 +553,12 @@ function renderBaTable() {
   const baStage = (state.lookups?.stages || []).find((s) => s.name.trim().toLowerCase() === "ba");
   const statusFilter = getMultiSelectValues("baFilterStatus");
   const ownerFilter = getMultiSelectValues("baFilterOwner");
+  const regulatoryOnly = document.getElementById("baRegulatoryFilterBtn")?.classList.contains("active");
   const rows = state.requests.filter((r) => {
     if (!(baStage && Number(r.stage_id) === Number(baStage.id))) return false;
     if (statusFilter.length && !statusFilter.includes(String(r.status_id))) return false;
     if (ownerFilter.length && !ownerFilter.includes(String(r.ba_owner_id))) return false;
+    if (regulatoryOnly && !r.regulatory) return false;
     return true;
   });
   document.getElementById("baBody").innerHTML = rows.length ? rows.map((r) => `<tr class="clickable-row" data-ba-id="${r.id}">
