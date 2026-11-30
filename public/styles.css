@@ -1546,6 +1546,16 @@ body.read-only .write-only { display: none !important; }
 .stage-sla-table tr.clickable-row:hover td { background: var(--ink-soft); }
 #baTable { min-width: 1200px; }
 #baScreen .ba-filters { margin-bottom: 12px; }
+#dashboardScreen .ba-stats-section { margin: 0 0 18px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-bg); }
+#dashboardScreen .ba-stats-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+#dashboardScreen .ba-stats-heading h3 { margin: 0; font-size: 16px; }
+#dashboardScreen .ba-stats-period { color: var(--text-muted); font-size: 12px; }
+#dashboardScreen #baStatsTiles { margin-bottom: 16px; }
+#dashboardScreen #baStatsTiles .kpi-tile { min-width: 145px; padding: 10px 12px; }
+#dashboardScreen .ba-stats-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+#dashboardScreen .ba-stats-tables h4 { margin: 0 0 6px; font-size: 13px; }
+#dashboardScreen .ba-stats-tables .stage-sla-scroll { max-height: 230px; overflow-y: auto; }
+#dashboardScreen .ba-stats-tables .empty { text-align: center; color: var(--text-muted); }
 #baTable td { vertical-align: top; }
 #baTable .clickable-row { cursor: pointer; }
 #baTable .clickable-row:hover td { background: var(--ink-soft); }

@@ -5,7 +5,7 @@ const { resolveChangedBy } = require("../lib/current-user");
 const { syncLegacyRequest } = require("../lib/sla-service");
 const { parseSystemIds, setSystems } = require("../lib/systems");
 
-const BOOLEAN_FIELDS = ["newgen_related", "estimated", "ba_required", "brd_assigned", "regulatory"];
+const BOOLEAN_FIELDS = ["newgen_related", "estimated", "ba_required", "brd_assigned", "brd_signed", "regulatory"];
 
 const WRITABLE_FIELDS = [
   "br_no",
@@ -23,6 +23,8 @@ const WRITABLE_FIELDS = [
   "estimated",
   "ba_required",
   "brd_assigned",
+  "brd_signed",
+  "brd_signed_date",
   "tech_owner_id",
   "ba_owner_id",
   "regulatory",
@@ -152,6 +154,32 @@ function recordHistory(tx, id, changeType, snapshot, changedBy) {
 async function list(req, res) {
   const { rows } = await query(`${LIST_SELECT} ORDER BY br.updated_at DESC, br.id DESC`);
   sendJson(res, 200, rows);
+}
+
+async function baStatistics(req, res) {
+  const now = new Date();
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1)).toISOString().slice(0, 10);
+  const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
+  const [signed, inProgress] = await Promise.all([
+    query(`SELECT br.id, br.brd_signed_date, br.ba_owner_id, bao.name AS ba_owner,
+                  sla.actual_effort_days AS ba_sla_days, sla.status AS ba_sla_status
+             FROM business_requests br
+             LEFT JOIN ba_owners bao ON bao.id = br.ba_owner_id
+             OUTER APPLY (
+               SELECT TOP 1 rs.actual_effort_days, rs.status
+                 FROM request_stages rs
+                WHERE rs.business_request_id = br.id AND LOWER(LTRIM(RTRIM(rs.stage_name))) = N'ba'
+                ORDER BY rs.stage_order
+             ) sla
+            WHERE br.brd_signed = 1
+              AND br.brd_signed_date >= @from
+              AND br.brd_signed_date < @to`, { from, to }),
+    queryOne(`SELECT COUNT(*) AS total
+                FROM business_requests br
+                JOIN stages s ON s.id = br.stage_id AND LOWER(LTRIM(RTRIM(s.name))) = N'ba'
+                JOIN statuses st ON st.id = br.status_id AND LOWER(LTRIM(RTRIM(st.name))) = N'in progress'`),
+  ]);
+  sendJson(res, 200, { from, to, signed: signed.rows, inProgress: Number(inProgress?.total || 0) });
 }
 
 async function getOne(req, res, params) {
@@ -410,6 +438,7 @@ async function unfollow(req, res, params) {
 
 function register(router) {
   router.get("/api/business-requests/followed", listFollowedIds);
+  router.get("/api/business-requests/ba-statistics", baStatistics);
   router.get("/api/business-requests", list);
   router.get("/api/business-requests/:id", getOne);
   router.post("/api/business-requests", create);

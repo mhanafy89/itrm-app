@@ -8,6 +8,7 @@ const state = {
   incidentVisibleCols: null,
   sort: { key: null, dir: "asc" },
   baSort: { key: null, dir: "asc" },
+  baStats: null,
   screen: "requests",
   selectedIds: new Set(),
   viewMode: "open", // "open" | "closed" -- toggles completed requests by stage and status
@@ -63,6 +64,8 @@ const TABLE_COLUMNS = [
   { key: "estimated",                   label: "Estimated",               defaultVisible: false, bool: true },
   { key: "ba_required",                 label: "BA Required",             defaultVisible: false, bool: true },
   { key: "brd_assigned",                label: "BRD Assigned",            defaultVisible: false, bool: true },
+  { key: "brd_signed",                  label: "BRD Signed",              defaultVisible: false, bool: true },
+  { key: "brd_signed_date",             label: "BRD Signed Date",         defaultVisible: false },
   { key: "regulatory",                  label: "Regulatory",              defaultVisible: false, bool: true },
   { key: "regulator",                   label: "Regulator",               defaultVisible: false },
   { key: "regulatory_deadline",         label: "Regulatory Deadline",     defaultVisible: false },
@@ -129,6 +132,8 @@ const EXPORT_COLUMNS = [
   { key: "estimated",                    label: "Estimated",               bool: true },
   { key: "ba_required",                  label: "BA Required",             bool: true },
   { key: "brd_assigned",                 label: "BRD Assigned",            bool: true },
+  { key: "brd_signed",                   label: "BRD Signed",              bool: true },
+  { key: "brd_signed_date",              label: "BRD Signed Date" },
   { key: "regulatory",                   label: "Regulatory",              bool: true },
   { key: "regulator",                    label: "Regulator" },
   { key: "regulatory_deadline",          label: "Regulatory Deadline" },
@@ -344,6 +349,7 @@ const FLAG_FILTERS = [
   { key: "estimated",      label: "Estimated" },
   { key: "ba_required",    label: "BA Required" },
   { key: "brd_assigned",   label: "BRD Assigned" },
+  { key: "brd_signed",     label: "BRD Signed" },
   { key: "regulatory",     label: "Regulatory" },
 ];
 
@@ -523,11 +529,13 @@ function renderBaTable() {
   const statusFilter = getMultiSelectValues("baFilterStatus");
   const ownerFilter = getMultiSelectValues("baFilterOwner");
   const regulatoryOnly = document.getElementById("baRegulatoryFilterBtn")?.classList.contains("active");
+  const signedOnly = document.getElementById("baBrdSignedFilterBtn")?.classList.contains("active");
   const rows = state.requests.filter((r) => {
     if (!(baStage && Number(r.stage_id) === Number(baStage.id))) return false;
     if (statusFilter.length && !statusFilter.includes(String(r.status_id))) return false;
     if (ownerFilter.length && !ownerFilter.includes(String(r.ba_owner_id))) return false;
     if (regulatoryOnly && !r.regulatory) return false;
+    if (signedOnly && !r.brd_signed) return false;
     return true;
   });
   const columns = [
@@ -535,6 +543,7 @@ function renderBaTable() {
     ["priority", "Priority"], ["stage", "Stage"], ["status", "Status"],
     ["analysis_planned_start_date", "Analysis Start Date"], ["analysis_planned_end_date", "Analysis End Date"],
     ["ba_owner", "BA Owner"], ["last_comment", "Last Comment"],
+    ["brd_signed", "BRD Signed"], ["brd_signed_date", "BRD Signed Date"],
   ];
   document.querySelector("#baTable thead tr").innerHTML = columns.map(([key, label]) => {
     const active = state.baSort.key === key;
@@ -554,8 +563,55 @@ function renderBaTable() {
   document.getElementById("baBody").innerHTML = sortedRows.length ? sortedRows.map((r) => `<tr class="clickable-row" data-ba-id="${r.id}">
     <td>${escapeHtml(r.br_no)}</td><td>${escapeHtml(r.cr)}</td><td class="td-wrap">${escapeHtml(r.title)}</td><td class="td-wrap">${escapeHtml(r.description)}</td>
     <td>${renderWorkflowBadge(r.priority, "priority")}</td><td>${renderWorkflowBadge(r.stage, "stage")}</td><td>${renderWorkflowBadge(r.status, "status")}</td>
-    <td>${escapeHtml(r.analysis_planned_start_date || "")}</td><td>${escapeHtml(r.analysis_planned_end_date || "")}</td><td>${escapeHtml(r.ba_owner || "")}</td><td class="td-wrap">${escapeHtml(r.last_comment || "")}</td></tr>`).join("") : '<tr><td colspan="11" class="empty">No BA requests found.</td></tr>';
+    <td>${escapeHtml(r.analysis_planned_start_date || "")}</td><td>${escapeHtml(r.analysis_planned_end_date || "")}</td><td>${escapeHtml(r.ba_owner || "")}</td><td class="td-wrap">${escapeHtml(r.last_comment || "")}</td><td>${r.brd_signed ? "Yes" : "No"}</td><td>${escapeHtml(r.brd_signed_date || "")}</td></tr>`).join("") : '<tr><td colspan="13" class="empty">No BA requests found.</td></tr>';
   document.getElementById("baFooter").textContent = `${sortedRows.length} request${sortedRows.length === 1 ? "" : "s"}`;
+}
+
+function renderBaStatistics() {
+  const stats = state.baStats;
+  if (!stats) return;
+  const fromMonth = String(stats.from).slice(0, 7);
+  const toMonth = new Date(`${String(stats.to).slice(0, 10)}T00:00:00Z`);
+  toMonth.setUTCMonth(toMonth.getUTCMonth() - 1);
+  const months = [];
+  const cursor = new Date(`${fromMonth}-01T00:00:00Z`);
+  while (cursor <= toMonth) {
+    const key = cursor.toISOString().slice(0, 7);
+    months.push({ key, label: new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric", timeZone: "UTC" }).format(cursor) });
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  }
+  const monthCounts = new Map(months.map((m) => [m.key, 0]));
+  const monthSla = new Map(months.map((m) => [m.key, []]));
+  const owners = new Map();
+  for (const row of stats.signed || []) {
+    const month = String(row.brd_signed_date || "").slice(0, 7);
+    if (!monthCounts.has(month)) continue;
+    monthCounts.set(month, monthCounts.get(month) + 1);
+    if (String(row.ba_sla_status || "").toLowerCase() === "completed" && Number.isFinite(Number(row.ba_sla_days))) {
+      monthSla.get(month).push(Number(row.ba_sla_days));
+    }
+    const owner = row.ba_owner || "Unassigned";
+    owners.set(owner, (owners.get(owner) || 0) + 1);
+  }
+  const signedTotal = [...monthCounts.values()].reduce((sum, count) => sum + count, 0);
+  const completedSla = [...monthSla.values()].flat();
+  const average = (values) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+  const today = new Date().toISOString().slice(0, 10);
+  const overdueUnsigned = state.requests.filter((r) => r.ba_required && !r.brd_signed && r.analysis_planned_end_date && r.analysis_planned_end_date < today && !["completed", "cancelled", "canceled", "closed"].includes(String(r.status || "").toLowerCase())).length;
+  document.getElementById("baStatsPeriod").textContent = `${months[0]?.label || ""} – ${months.at(-1)?.label || ""}`;
+  document.getElementById("baStatsTiles").innerHTML = [
+    [signedTotal, "Signed BRDs (12 months)"],
+    [(signedTotal / (months.length || 12)).toFixed(1), "Average signed per month"],
+    [average(completedSla) == null ? "—" : `${average(completedSla).toFixed(1)} d`, "Average completed BA Stage SLA (working days)"],
+    [stats.inProgress, "BA requests in progress"],
+    [overdueUnsigned, "Unsigned past planned end", overdueUnsigned ? "kpi-warning" : ""],
+  ].map(([num, label, variant = ""]) => `<div class="kpi-tile ${variant}"><div class="kpi-num">${escapeHtml(num)}</div><div class="kpi-lbl">${escapeHtml(label)}</div></div>`).join("");
+  document.getElementById("baMonthlyStats").innerHTML = months.map(({ key, label }) => {
+    const sla = average(monthSla.get(key));
+    return `<tr><td>${escapeHtml(label)}</td><td>${monthCounts.get(key)}</td><td>${sla == null ? "—" : `${sla.toFixed(1)} d`}</td></tr>`;
+  }).join("");
+  const ownerRows = [...owners.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  document.getElementById("baOwnerStats").innerHTML = ownerRows.length ? ownerRows.map(([owner, count]) => `<tr><td>${escapeHtml(owner)}</td><td>${count}</td><td>${(count / (months.length || 12)).toFixed(1)}</td></tr>`).join("") : '<tr><td colspan="3" class="empty">No signed BRDs in this period.</td></tr>';
 }
 
 function renderFilterResults() {
@@ -572,7 +628,9 @@ async function loadData() {
   if (state.screen === "incidents") await loadIncidents();
   else {
     await loadRequests();
-    if (state.screen === "ba") renderBaTable();
+    if (state.screen === "ba") {
+      renderBaTable();
+    }
   }
 }
 
@@ -595,7 +653,7 @@ function switchScreen(screen) {
   document.getElementById("stageSlaScreen").classList.toggle("hidden", !isStageSla);
   document.getElementById("newRequestBtn").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isBa);
 
-  if (isBa) { loadRequests().then(renderBaTable); return; }
+  if (isBa) { loadData(); return; }
 
   if (isStageSla) {
     loadStageSlaScreen();

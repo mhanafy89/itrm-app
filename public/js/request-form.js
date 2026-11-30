@@ -1,6 +1,7 @@
 const FIELD_DEPENDENCIES = {
   estimated:   ["dev_planned_start_date", "dev_planned_end_date", "qa_planned_start_date", "qa_planned_end_date", "uat_planned_start_date", "uat_planned_date", "cab_date", "deployment_planned_end_date"],
   ba_required: ["analysis_planned_start_date", "analysis_planned_end_date"],
+  brd_signed:  ["brd_signed_date"],
   regulatory:  ["regulator_id", "regulatory_deadline"],
 };
 
@@ -49,7 +50,7 @@ function openForm(request) {
   const fields = [
     "id", "br_no", "cr", "submission_date", "business_unit_id", "business_category_id", "requester_id", "title", "description", "ba_owner_id",
     "priority_id", "stage_id", "status_id", "regulator_id",
-    "regulatory_deadline", "rm_id", "closed_date",
+    "regulatory_deadline", "brd_signed_date", "rm_id", "closed_date",
     ...PIPELINE_FIELDS.map((f) => f.key),
   ];
   for (const key of fields) {
@@ -67,7 +68,7 @@ function openForm(request) {
   setFormMultiSelectValues("system_ids", request && request.system_ids ? String(request.system_ids).split(",") : []);
   const boolFields = isIncidents
     ? ["newgen_related", "estimated"]
-    : ["newgen_related", "estimated", "ba_required", "brd_assigned", "regulatory"];
+    : ["newgen_related", "estimated", "ba_required", "brd_assigned", "brd_signed", "regulatory"];
   for (const key of boolFields) {
     document.getElementById(key).checked = request ? !!request[key] : false;
   }
@@ -155,11 +156,11 @@ function collectFormData() {
     const fields = [
       "br_no", "cr", "submission_date", "business_unit_id", "business_category_id", "requester_id", "title", "description",
       "priority_id", "stage_id", "status_id", "ba_owner_id", "regulator_id",
-      "regulatory_deadline", "rm_id", "closed_date",
+      "regulatory_deadline", "brd_signed_date", "rm_id", "closed_date",
       ...PIPELINE_FIELDS.map((f) => f.key),
     ];
     for (const key of fields) data[key] = document.getElementById(key).value || null;
-    for (const key of ["newgen_related", "estimated", "ba_required", "brd_assigned", "regulatory"]) {
+    for (const key of ["newgen_related", "estimated", "ba_required", "brd_assigned", "brd_signed", "regulatory"]) {
       data[key] = document.getElementById(key).checked;
     }
   }

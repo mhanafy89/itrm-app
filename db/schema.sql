@@ -114,6 +114,8 @@ CREATE TABLE dbo.business_requests (
   estimated                   BIT            NOT NULL CONSTRAINT DF_br_estimated      DEFAULT 0,
   ba_required                 BIT            NOT NULL CONSTRAINT DF_br_ba_required    DEFAULT 0,
   brd_assigned                BIT            NOT NULL CONSTRAINT DF_br_brd_assigned   DEFAULT 0,
+  brd_signed                  BIT            NOT NULL CONSTRAINT DF_br_brd_signed     DEFAULT 0,
+  brd_signed_date             DATE           NULL,
   tech_owner_id               INT            NULL CONSTRAINT FK_br_tech_owner        REFERENCES dbo.tech_owners(id),
   ba_owner_id                 INT            NULL CONSTRAINT FK_br_ba_owner           REFERENCES dbo.ba_owners(id),
   regulatory                  BIT            NOT NULL CONSTRAINT DF_br_regulatory     DEFAULT 0,

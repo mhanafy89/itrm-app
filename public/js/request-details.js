@@ -218,6 +218,8 @@ function renderViewBody(r) {
         ${!isIncidents ? `
         <div><dt>BA Required</dt><dd>${bool(r.ba_required)}</dd></div>
         <div><dt>BRD Assigned</dt><dd>${bool(r.brd_assigned)}</dd></div>
+        <div><dt>BRD Signed</dt><dd>${bool(r.brd_signed)}</dd></div>
+        <div><dt>BRD Signed Date</dt><dd>${val(r.brd_signed_date)}</dd></div>
         ` : ""}
         <div><dt>Tech Owner</dt><dd>${val(r.tech_owner)}</dd></div>
         ${!isIncidents ? `<div><dt>BA Owner</dt><dd>${val(r.ba_owner)}</dd></div>` : ""}

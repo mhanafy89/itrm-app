@@ -2,6 +2,24 @@
       <div class="dashboard-toolbar">
         <button type="button" id="dashboardRefreshBtn" class="btn">&#8635; Refresh</button>
       </div>
+      <section class="ba-stats-section">
+        <div class="ba-stats-heading">
+          <h3>BA Delivery Statistics</h3>
+          <span id="baStatsPeriod" class="ba-stats-period"></span>
+        </div>
+        <div id="baStatsTiles" class="kpi-grid"></div>
+        <p class="ba-stats-note">Monthly counts use the BRD signed date over the latest 12 months. Average SLA uses actual effort from completed BA stages in Stage SLA.</p>
+        <div class="ba-stats-tables">
+          <div>
+            <h4>Signed BRDs by signed month</h4>
+            <div class="stage-sla-scroll"><table class="stage-sla-table"><thead><tr><th>Month</th><th>Signed BRDs</th><th>Avg. BA Stage SLA (working days)</th></tr></thead><tbody id="baMonthlyStats"></tbody></table></div>
+          </div>
+          <div>
+            <h4>Monthly delivery by BA owner</h4>
+            <div class="stage-sla-scroll"><table class="stage-sla-table"><thead><tr><th>BA Owner</th><th>Signed BRDs</th><th>Average / month</th></tr></thead><tbody id="baOwnerStats"></tbody></table></div>
+          </div>
+        </div>
+      </section>
       <div id="dashboardTiles" class="kpi-grid"></div>
       <div class="dashboard-panels">
         <div class="dashboard-panel">

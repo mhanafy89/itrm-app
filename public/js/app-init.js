@@ -10,6 +10,12 @@ function wireEvents() {
   Object.keys(FIELD_DEPENDENCIES).forEach((id) => {
     document.getElementById(id).addEventListener("change", () => syncFormFieldStates(true));
   });
+  document.getElementById("brd_signed").addEventListener("change", (e) => {
+    const date = document.getElementById("brd_signed_date");
+    if (!e.currentTarget.checked || date.value) return;
+    const now = new Date();
+    date.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  });
 
   document.getElementById("requestsBody").addEventListener("click", (e) => {
     if (e.target.closest(".row-select-checkbox")) return;
@@ -52,6 +58,11 @@ function wireEvents() {
     renderBaTable();
   });
   document.getElementById("baRegulatoryFilterBtn").addEventListener("click", (e) => {
+    const active = e.currentTarget.classList.toggle("active");
+    e.currentTarget.setAttribute("aria-pressed", String(active));
+    renderBaTable();
+  });
+  document.getElementById("baBrdSignedFilterBtn").addEventListener("click", (e) => {
     const active = e.currentTarget.classList.toggle("active");
     e.currentTarget.setAttribute("aria-pressed", String(active));
     renderBaTable();

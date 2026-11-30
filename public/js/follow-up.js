@@ -331,8 +331,10 @@ function renderDashboard() {
 
 
 async function loadDashboardData() {
-  await Promise.all([loadRequests(), loadIncidents()]);
+  const [, , baStats] = await Promise.all([loadRequests(), loadIncidents(), api("/api/business-requests/ba-statistics")]);
+  state.baStats = baStats;
   renderDashboard();
+  renderBaStatistics();
 }
 
 function wireDashboardEvents() {

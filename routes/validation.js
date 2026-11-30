@@ -95,6 +95,8 @@ function validateBusinessRequest(body) {
   }
   errors.push(...validateSimpleDate(body, "submission_date", "Submission Date"));
   errors.push(...validateRegulatoryDeadline(body));
+  errors.push(...validateSimpleDate(body, "brd_signed_date", "BRD Signed Date"));
+  if (body.brd_signed && !body.brd_signed_date) errors.push("BRD Signed Date is required when BRD Signed is checked.");
   errors.push(...validateClosedDate(body));
   errors.push(...validatePipelineDates(body));
   return errors;
