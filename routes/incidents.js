@@ -2,7 +2,6 @@ const { query, queryOne, transaction, isUniqueViolation } = require("../db/datab
 const { validateIncident } = require("./validation");
 const { sendJson, parseId } = require("../lib/http-helpers");
 const { resolveChangedBy } = require("../lib/current-user");
-const { withSla } = require("../lib/sla");
 const { parseSystemIds, setSystems } = require("../lib/systems");
 
 const BOOLEAN_FIELDS = ["newgen_related", "estimated"];
@@ -140,14 +139,14 @@ const UNIQUE_RACE_MESSAGE = "Incident ID or CR is already in use by another inci
 
 async function list(req, res) {
   const { rows } = await query(`${LIST_SELECT} ORDER BY inc.updated_at DESC, inc.id DESC`);
-  sendJson(res, 200, await withSla(rows, "incidents"));
+  sendJson(res, 200, rows);
 }
 
 async function getOne(req, res, params) {
   const id = parseId(params.id);
   const row = id && (await queryOne(`${LIST_SELECT} WHERE inc.id = @id`, { id }));
   if (!row) return sendJson(res, 404, { error: "Not found." });
-  sendJson(res, 200, (await withSla([row], "incidents"))[0]);
+  sendJson(res, 200, row);
 }
 
 async function create(req, res, params, body) {
@@ -337,7 +336,7 @@ async function exportData(req, res) {
     if (!byIncident.has(c.incident_id)) byIncident.set(c.incident_id, []);
     byIncident.get(c.incident_id).push(`[${c.created_at}] ${c.body}`);
   }
-  const data = (await withSla(rows, "incidents")).map((r) => ({ ...r, all_comments: (byIncident.get(r.id) || []).join("\n") }));
+  const data = rows.map((r) => ({ ...r, all_comments: (byIncident.get(r.id) || []).join("\n") }));
   sendJson(res, 200, data);
 }
 

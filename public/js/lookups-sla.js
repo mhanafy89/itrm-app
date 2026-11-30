@@ -125,22 +125,18 @@ async function handleLookupDelete(type, id, name) {
 
 const SLA_TABS = {
   stages: {
-    label: "Stage times",
-    hint: "Pipeline stages (checked) form the effort-driven stage SLA: their order and \"Default planned effort\" are copied into every request, where it can be changed per request. Request/Incident days belong to the older time-based SLA: a pipeline stage counts when the case is at or before it; a non-pipeline stage (e.g. Newgen, DMO) adds its own days; order 0 restarts at the first stage. Changing the pipeline affects requests the next time they are opened or changed.",
+    label: "Stages",
+    hint: "Choose which stages are included in Stage SLA, set their order, and set the default planned effort. The effort value is copied into each request and can be adjusted there.",
   },
   priorities: {
     label: "Priority factors",
-    hint: "Used by both SLAs. Time-based SLA: stage days are multiplied by the factor and rounded up (minimum 1 day). Stage SLA: the planned effort is multiplied or divided by the factor (General > Priority factor) to give the target; consumed effort is never adjusted. The preview shows the stage SLA target for 10 man-days. Response and update cadence are reference targets.",
-  },
-  categories: {
-    label: "Category factors",
-    hint: "Time-based SLA only: extra multiplier for business requests by business category (incidents ignore it). The stage SLA does not use it.",
+    hint: "Priority factors adjust each stage's SLA target using the selected mode in General. The preview shows the target for 10 planned man-days.",
   },
   statuses: {
     label: "Status handling",
-    hint: "Done statuses have no remaining time. Paused statuses stop the SLA clock (the target is shown as if resumed today). These also decide the starting state when a request is first tracked and how edits made in the request form (Completed, On Hold, Cancelled, In Progress) update the stage SLA.",
+    hint: "Map request statuses to Active, Paused, or Done. This mapping is used when a request's Stage SLA is initialized or synchronized from the request form.",
   },
-  general: { label: "General", hint: "Weekend days, plus the stage SLA thresholds and rules. The stage SLA uses the \"Effort (man-days)\" column of Stage times as each stage's default planned effort." },
+  general: { label: "General", hint: "Configure working days, Stage SLA health thresholds, priority adjustment, and stage progression rules." },
 };
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -166,28 +162,18 @@ function renderSlaSettingsTable() {
 
   if (slaTab === "stages") {
     wrap.innerHTML = table(
-      ["Stage", "Order", "Pipeline", "Request days", "Incident days", "Default planned effort (man-days)"],
+      ["Stage", "Order", "Include in Stage SLA", "Default planned effort (man-days)"],
       slaCfg.stages.map((r, i) => `<tr>${nameCell(r)}
         <td>${slaInput("number", i, "stage_order", r.stage_order, 'min="0" max="99" step="1"')}</td>
         <td><input type="checkbox" data-row="${i}" data-field="is_pipeline" ${r.is_pipeline ? "checked" : ""} /></td>
-        <td>${slaInput("number", i, "br_days", r.br_days, 'min="0" max="365" step="1"')}</td>
-        <td>${slaInput("number", i, "incident_days", r.incident_days, 'min="0" max="365" step="1"')}</td>
         <td>${slaInput("number", i, "effort_days", r.effort_days, 'min="0" max="999" step="0.5"')}</td></tr>`).join("")
     );
   } else if (slaTab === "priorities") {
     wrap.innerHTML = table(
-      ["Priority", "Factor", "Response (business hours)", "Status update every (days)", "Stage SLA target for 10 man-days"],
+      ["Priority", "Factor", "Stage SLA target for 10 man-days"],
       slaCfg.priorities.map((r, i) => `<tr>${nameCell(r)}
         <td>${slaInput("number", i, "factor", r.factor, 'min="0.1" max="10" step="0.05"')}</td>
-        <td>${slaInput("number", i, "response_hours", r.response_hours, 'min="0" max="999" step="0.5"')}</td>
-        <td>${slaInput("number", i, "update_days", r.update_days, 'min="0" max="365" step="1"')}</td>
         <td data-preview>${slaTargetPreview(r.factor)}</td></tr>`).join("")
-    );
-  } else if (slaTab === "categories") {
-    wrap.innerHTML = table(
-      ["Business category", "Factor"],
-      slaCfg.categories.map((r, i) => `<tr>${nameCell(r)}
-        <td>${slaInput("number", i, "factor", r.factor, 'min="0.1" max="10" step="0.05"')}</td></tr>`).join("")
     );
   } else if (slaTab === "statuses") {
     wrap.innerHTML = table(
@@ -269,7 +255,7 @@ async function saveSlaSettings() {
 }
 
 async function resetSlaSettings() {
-  if (!confirm("Reset all SLA assumptions to the built-in defaults?")) return;
+  if (!confirm("Reset Stage SLA settings to the built-in defaults?")) return;
   try {
     await applySlaConfigResult(await api("/api/sla/config/reset", { method: "POST", body: "{}" }));
   } catch (err) {

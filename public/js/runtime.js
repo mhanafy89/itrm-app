@@ -177,41 +177,11 @@ const INCIDENT_EXPORT_COLUMNS = [
   { key: "age_days",                     label: "Days Since Update" },
 ];
 
-const SLA_FLAGS = [
-  { code: "atrisk",   label: "Plan earlier than SLA - at risk" },
-  { code: "passed",   label: "Planned date passed - re-baseline" },
-  { code: "noplan",   label: "No plan - use SLA date" },
-  { code: "ok",       label: "Plan within SLA" },
-  { code: "paused",   label: "Paused - clock stopped" },
-  { code: "done",     label: "Closed / done" },
-];
-const SLA_FLAG_AT_RISK = SLA_FLAGS[0].label;
-const SLA_FLAG_PASSED = SLA_FLAGS[1].label;
-
-const SLA_TABLE_COLUMNS = [
-  { key: "sla_flag",           label: "SLA Status",    defaultVisible: true, sla: true },
-  { key: "sla_target_date",    label: "SLA Target",    defaultVisible: true },
-  { key: "sla_remaining_days", label: "SLA Days Left", defaultVisible: false, num: true },
-];
-const SLA_EXPORT_COLUMNS = [
-  { key: "sla_flag",           label: "SLA Status" },
-  { key: "sla_state",          label: "SLA State" },
-  { key: "sla_remaining_days", label: "SLA Remaining (working days)" },
-  { key: "sla_effort_days",    label: "SLA Remaining Effort (man-days)" },
-  { key: "sla_target_date",    label: "SLA Target Date" },
-  { key: "sla_gap_days",       label: "SLA Target vs Planned (days)" },
-];
 for (const cols of [TABLE_COLUMNS, INCIDENT_TABLE_COLUMNS]) {
   cols.splice(cols.findIndex((c) => c.key === "status") + 1, 0, { key: "system", label: "System", defaultVisible: true });
 }
 for (const cols of [EXPORT_COLUMNS, INCIDENT_EXPORT_COLUMNS]) {
   cols.splice(cols.findIndex((c) => c.key === "status") + 1, 0, { key: "system", label: "System" });
-}
-for (const cols of [TABLE_COLUMNS, INCIDENT_TABLE_COLUMNS]) {
-  cols.splice(cols.findIndex((c) => c.key === "last_comment"), 0, ...SLA_TABLE_COLUMNS);
-}
-for (const cols of [EXPORT_COLUMNS, INCIDENT_EXPORT_COLUMNS]) {
-  cols.splice(cols.findIndex((c) => c.key === "all_comments"), 0, ...SLA_EXPORT_COLUMNS);
 }
 
 const COLS_STORAGE_KEY = "itrm_visible_cols";
@@ -356,7 +326,6 @@ const FILTER_MULTISELECTS = [
   { url: "stages", id: "filterStage" },
   { url: "statuses", id: "filterStatus" },
   { url: "priorities", id: "filterPriority" },
-  { url: "sla-flags", id: "filterSla" },
   { url: "business-units", id: "filterBusinessUnit", searchable: true },
   { url: "business-categories", id: "filterBusinessCategory", searchable: true },
   { url: "requesters", id: "filterRequester", searchable: true },
@@ -535,7 +504,6 @@ function populateFilterMultiSelects() {
 
 async function loadLookups() {
   state.lookups = await api("/api/lookups");
-  state.lookups["sla-flags"] = SLA_FLAGS.map((f) => ({ id: f.label, name: f.label }));
   for (const { url, select } of LOOKUP_SELECTS) {
     const items = state.lookups[url] || [];
     document.getElementById(select).innerHTML = optionHtml(items, "-- select --");

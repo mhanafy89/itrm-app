@@ -1,7 +1,6 @@
 -- 001: stage-driven, effort-driven SLA engine (SQL Server 2017+).
 --
--- Purely additive: no existing table or column is altered, so the legacy SLA calculation
--- (lib/sla.js computeSla) keeps working untouched. Idempotent -- safe to re-run.
+-- Additive Stage SLA tracking and engine configuration. Idempotent -- safe to re-run.
 -- Applied automatically by db/database.js init() (tracked in dbo.schema_migrations);
 -- undo with db/migrations/rollback/001_sla_effort_engine.down.sql.
 --

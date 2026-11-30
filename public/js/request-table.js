@@ -12,7 +12,6 @@ function applyFilters(rows) {
   const techOwnerFilter = getMultiSelectValues("filterTechOwner");
   const systemFilter = getMultiSelectValues("filterSystem");
   const rmFilter = getMultiSelectValues("filterRm");
-  const slaFilter = getMultiSelectValues("filterSla");
   const idField = state.screen === "incidents" ? "incident_id" : "br_no";
   if (search) rows = rows.filter((r) => [r[idField], r.title, r.description, r.cr].some((f) => (f || "").toLowerCase().includes(search)));
   if (stageFilter.length) rows = rows.filter((r) => stageFilter.includes(String(r.stage_id)));
@@ -24,7 +23,6 @@ function applyFilters(rows) {
   if (techOwnerFilter.length) rows = rows.filter((r) => String(r.tech_owner_ids || "").split(",").some((id) => techOwnerFilter.includes(id)));
   if (rmFilter.length) rows = rows.filter((r) => rmFilter.includes(String(r.rm_id)));
   if (systemFilter.length) rows = rows.filter((r) => String(r.system_ids || "").split(",").some((id) => systemFilter.includes(id)));
-  if (slaFilter.length) rows = rows.filter((r) => slaFilter.includes(r.sla_flag));
   if (document.getElementById("staleFilterBtn")?.classList.contains("active")) {
     rows = rows.filter((r) => r.is_stale == 1);
   }
@@ -162,11 +160,6 @@ function renderWorkflowBadge(value, type) {
   return `<span class="workflow-badge workflow-badge-${type} workflow-badge-${type}-${normalized}">${escapeHtml(text)}</span>`;
 }
 
-function renderSlaBadge(flag) {
-  const f = SLA_FLAGS.find((x) => x.label === flag);
-  return f ? `<span class="sla-badge sla-badge-${f.code}">${escapeHtml(f.label)}</span>` : escapeHtml(flag);
-}
-
 function updateViewToggle() {
   const toggle = document.getElementById("viewToggle");
   if (!toggle) return;
@@ -222,8 +215,6 @@ function renderTable() {
         v = escapeHtml(formatCommentDate(r[c.key]));
       } else if (["priority", "stage", "status"].includes(c.key)) {
         v = renderWorkflowBadge(r[c.key], c.key);
-      } else if (c.sla) {
-        v = renderSlaBadge(r[c.key]);
       } else if (c.key === "age_days") {
         v = r.age_days == null ? "" : `<span class="${r.is_stale ? "age-stale" : ""}">${r.age_days}</span>`;
       } else {

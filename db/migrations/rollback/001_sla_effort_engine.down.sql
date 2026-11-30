@@ -1,5 +1,5 @@
 -- Rollback for 001_sla_effort_engine.sql.
--- Removes only objects created by that migration. Legacy tables and the legacy SLA calculation are
+-- Removes only objects created by that migration. Shared workflow tables and request stage/status data are
 -- untouched, so rolling back loses the new per-stage effort history but nothing the old UI uses.
 -- Take a backup first if the audit/effort data matters:  BACKUP DATABASE [itrm_tracker] TO DISK = N'...';
 -- Run with:  node db/migrate.js down 001     (or paste into SSMS / sqlcmd)

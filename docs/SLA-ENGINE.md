@@ -2,20 +2,21 @@
 
 The SLA is now the sum of per-stage **planned effort (man-days)** and is consumed only while a stage is
 **In Progress**. Priority moves the *target*; it never changes the *consumed effort*.
-The legacy SLA calculation (`computeSla` in `lib/sla.js`, used by the request list) is untouched.
+Stage SLA is the only SLA calculation and source of SLA health, effort, and completion estimates.
 
 ## 1. What changed and why
 
 | Area | Change | Why |
 |---|---|---|
-| `db/migrations/001_sla_effort_engine.sql` | **New.** 5 tables + 5 `sla_settings` keys. No existing table/column altered. | Additive = zero risk for the old UI; trivial rollback. |
+| `db/migrations/001_sla_effort_engine.sql` | **New.** Stage SLA tracking tables + engine settings. | Stores per-request stage effort and audit history. |
+| `db/migrations/003_remove_time_based_sla.sql` | **New.** Removes the retired time-based SLA configuration. | Keeps the schema and settings aligned with the single Stage SLA engine. |
 | `db/database.js` | `init()` now also applies `db/migrations/NNN_*.sql` once each (tracked in `dbo.schema_migrations`); exports `applyMigrations`, `rollbackMigration`. `SKIP_MIGRATIONS=true` disables. | `schema.sql` is "create if missing" only; the migration needs run-once, ordered, reversible scripts. |
 | `db/migrate.js` | **New CLI**: `up`, `status`, `backfill`, `down <NNN>`. | Manual/DBA control and rollback. |
 | `lib/sla-engine.js` | **New.** Pure functions: working-day math, consumed/hold/remaining, priority-adjusted target, health thresholds, state machine (`planTransition`), initial-state planning, input validation. | No DB/clock/I-O: unit-testable and reusable. |
 | `lib/sla-service.js` | **New.** `SlaService`: `startSLA`, `pauseSLA`, `resumeSLA`, `completeStage`, `cancelStage`, `reopenStage`, `updateStageStatus`, `getRequestSla`, `getDashboard`, `syncFromLegacy`, `backfillMissing`, plus `calculateStageSLA/RemainingEffort/ConsumedEffort/ExpectedCompletionDate`. | Orchestration, transactions, audit. |
 | `lib/sla-repository.js` | **New.** All SQL (parameterized) behind a small interface. | The service is tested with an in-memory twin (`test/memory-repository.js`). |
 | `routes/requestSla.js` | **New.** The 4 endpoints (also under `/api/business-requests/:id/...`). | Matches the requested URLs and the existing naming. |
-| `lib/sla.js` | `loadConfig()` returns the engine settings inside `settings` (still flat, `weekend_days` unchanged). | Settings live next to `weekend_days`; UI round-trips them. |
+| `lib/sla-config.js` | Loads stage, priority, status, and engine settings used by Stage SLA. | One configuration source for the engine and its editor. |
 | `routes/sla.js` | `PUT /api/sla/config` validates the new keys and **no longer wipes `sla_settings`** (replaces only `weekend_days` + the keys sent). | The old code did `DELETE FROM sla_settings`, which would have erased the thresholds on every save. |
 | `routes/businessRequests.js` | After create / update / bulk-update (stage or status) it calls `syncLegacyRequest()` (never throws). | Edits made in the old form keep the engine consistent. `SLA_ENGINE_SYNC=false` turns it off. |
 | `server.js` | Registers the routes; backfills tracking for existing requests at startup (`SLA_BACKFILL_ON_START=false` to skip). | Existing data migration. |
@@ -123,10 +124,10 @@ like `business_request_history`).
 ## 6. Migration strategy
 
 1. **Schema:** `001_sla_effort_engine.sql` runs automatically on start (or `node db/migrate.js up`). Idempotent, purely additive.
-2. **Backward compatibility:** legacy tables/columns/`computeSla` and the old form are unchanged. The engine mirrors state back:
+2. **Workflow synchronization:** business request stage/status lookups remain the application's workflow fields. The engine mirrors Stage SLA state back to them:
    after a stage/status change it updates `business_requests.stage_id` (when the stage moves) and `status_id`
    (`In Progress`, `On Hold`, `Not Started`, `Completed`, `Cancelled` from the lookup, only when the current status would contradict the engine).
-   Edits in the old form are reconciled by `syncFromLegacy` (legacy values win; nothing is written back).
+   Edits through the business request form are reconciled by `syncFromLegacy` so existing workflow edits stay in sync.
 3. **Existing data:** `backfillMissing()` (startup, or `npm run migrate:sla-backfill`) creates tracking for requests that have none:
    stages before the current one → `Completed` (`is_backfilled`, no effort history); current stage → `In Progress` / `On Hold` /
    `Not Started` by the legacy status (`Not Estimated` and unconfigured efforts → `Not Yet Estimated`); later stages → `Not Started`;
@@ -267,5 +268,4 @@ finally `node db/migrate.js down 001` then `up` to prove the rollback.
   actually used; stages that join the pipeline are added to tracked requests the next time the request is read or changed, and by the startup
   backfill. A removed stage that is still running on a request nobody has used the engine on is rebuilt from the legacy stage/status.
 * Requests created by the Excel/CSV import get tracking at the next startup backfill (or on first view).
-* Category factors (used by the legacy calculation) are not applied by this engine.
 * The dashboard request list is not paginated (it scrolls), and there are no bulk stage actions.

@@ -371,16 +371,13 @@ SELECT id, tech_owner_id FROM dbo.incidents WHERE tech_owner_id IS NOT NULL;
 GO
 
 -- ---------------------------------------------------------------------
--- SLA assumptions. Rows are keyed by lookup NAME (not id) so they survive lookup renames/typos;
--- a lookup value with no row here falls back to the defaults in lib/sla.js.
+-- Stage SLA configuration. Rows are keyed by lookup NAME so they survive lookup renames.
 -- ---------------------------------------------------------------------
 IF OBJECT_ID(N'dbo.sla_stages', N'U') IS NULL
 CREATE TABLE dbo.sla_stages (
   name          NVARCHAR(200) NOT NULL CONSTRAINT PK_sla_stages PRIMARY KEY,
   stage_order   INT           NOT NULL,
   is_pipeline   BIT           NOT NULL CONSTRAINT DF_sla_stages_pipeline DEFAULT 1,
-  br_days       INT           NOT NULL CONSTRAINT DF_sla_stages_br DEFAULT 0,
-  incident_days INT           NOT NULL CONSTRAINT DF_sla_stages_inc DEFAULT 0,
   effort_days   DECIMAL(6,2)  NOT NULL CONSTRAINT DF_sla_stages_effort DEFAULT 0
 );
 GO
@@ -388,16 +385,7 @@ GO
 IF OBJECT_ID(N'dbo.sla_priorities', N'U') IS NULL
 CREATE TABLE dbo.sla_priorities (
   name           NVARCHAR(200) NOT NULL CONSTRAINT PK_sla_priorities PRIMARY KEY,
-  factor         DECIMAL(5,2)  NOT NULL,
-  response_hours DECIMAL(6,1)  NOT NULL CONSTRAINT DF_sla_prio_resp DEFAULT 8,
-  update_days    INT           NOT NULL CONSTRAINT DF_sla_prio_upd DEFAULT 7
-);
-GO
-
-IF OBJECT_ID(N'dbo.sla_categories', N'U') IS NULL
-CREATE TABLE dbo.sla_categories (
-  name   NVARCHAR(200) NOT NULL CONSTRAINT PK_sla_categories PRIMARY KEY,
-  factor DECIMAL(5,2)  NOT NULL
+  factor         DECIMAL(5,2)  NOT NULL
 );
 GO
 

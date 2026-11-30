@@ -2,7 +2,6 @@ const { query, queryOne, transaction, isUniqueViolation } = require("../db/datab
 const { validateBusinessRequest } = require("./validation");
 const { sendJson, parseId } = require("../lib/http-helpers");
 const { resolveChangedBy } = require("../lib/current-user");
-const { withSla } = require("../lib/sla");
 const { syncLegacyRequest } = require("../lib/sla-service");
 const { parseSystemIds, setSystems } = require("../lib/systems");
 
@@ -152,14 +151,14 @@ function recordHistory(tx, id, changeType, snapshot, changedBy) {
 
 async function list(req, res) {
   const { rows } = await query(`${LIST_SELECT} ORDER BY br.updated_at DESC, br.id DESC`);
-  sendJson(res, 200, await withSla(rows, "requests"));
+  sendJson(res, 200, rows);
 }
 
 async function getOne(req, res, params) {
   const id = parseId(params.id);
   const row = id && (await queryOne(`${LIST_SELECT} WHERE br.id = @id`, { id }));
   if (!row) return sendJson(res, 404, { error: "Not found." });
-  sendJson(res, 200, (await withSla([row], "requests"))[0]);
+  sendJson(res, 200, row);
 }
 
 async function checkUniqueness(data, excludeId = null) {
@@ -371,7 +370,7 @@ async function exportData(req, res) {
     if (!byRequest.has(c.business_request_id)) byRequest.set(c.business_request_id, []);
     byRequest.get(c.business_request_id).push(`[${c.created_at}] ${c.body}`);
   }
-  const data = (await withSla(requests, "requests")).map((r) => ({ ...r, all_comments: (byRequest.get(r.id) || []).join("\n") }));
+  const data = requests.map((r) => ({ ...r, all_comments: (byRequest.get(r.id) || []).join("\n") }));
   sendJson(res, 200, data);
 }
 

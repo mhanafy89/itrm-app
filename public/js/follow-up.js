@@ -75,7 +75,6 @@ function followupRemainingLabel(remaining) {
 }
 
 function renderFollowupTable() {
-  renderFollowupSlaTable();
   const tbody = document.getElementById("followupBody");
   const footer = document.getElementById("followupFooter");
   const rows = computeFollowupRows();
@@ -107,50 +106,6 @@ function renderFollowupTable() {
   }).join("");
 }
 
-function computeSlaRiskRows() {
-  const includeIncidents = document.getElementById("followupIncludeIncidents").checked;
-  const sources = [{ type: "requests", rows: state.requests, idField: "br_no" }];
-  if (includeIncidents) sources.push({ type: "incidents", rows: state.incidents, idField: "incident_id" });
-
-  const out = [];
-  for (const { type, rows, idField } of sources) {
-    for (const r of rows) {
-      if (r.sla_flag === SLA_FLAG_AT_RISK || r.sla_flag === SLA_FLAG_PASSED) out.push({ type, record: r, refNo: r[idField] });
-    }
-  }
-  out.sort((a, b) => (b.record.sla_gap_days ?? -Infinity) - (a.record.sla_gap_days ?? -Infinity));
-  return out;
-}
-
-function renderFollowupSlaTable() {
-  const tbody = document.getElementById("followupSlaBody");
-  const footer = document.getElementById("followupSlaFooter");
-  const rows = computeSlaRiskRows();
-  if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="11" class="empty">No SLA risks.</td></tr>`;
-    footer.textContent = "0 records";
-    return;
-  }
-  footer.textContent = `${rows.length} record${rows.length !== 1 ? "s" : ""}`;
-  tbody.innerHTML = rows.map((f) => {
-    const r = f.record;
-    const gap = r.sla_gap_days == null ? "" : r.sla_gap_days > 0 ? `+${r.sla_gap_days}d` : `${r.sla_gap_days}d`;
-    return `<tr class="clickable-row" data-type="${f.type}" data-id="${r.id}">
-      <td>${f.type === "incidents" ? "Incident" : "BR"}</td>
-      <td>${escapeHtml(f.refNo)}</td>
-      <td class="td-wrap">${escapeHtml(r.title)}</td>
-      <td>${escapeHtml(r.stage)}</td>
-      <td>${escapeHtml(r.status)}</td>
-      <td>${escapeHtml(r.priority)}</td>
-      <td>${escapeHtml(r.deployment_planned_end_date)}</td>
-      <td>${escapeHtml(r.sla_target_date)}</td>
-      <td>${escapeHtml(gap)}</td>
-      <td>${renderSlaBadge(r.sla_flag)}</td>
-      <td>${escapeHtml(r.tech_owner)}</td>
-    </tr>`;
-  }).join("");
-}
-
 async function loadFollowupData() {
   const tasks = [loadRequests()];
   if (document.getElementById("followupIncludeIncidents").checked) tasks.push(loadIncidents());
@@ -167,10 +122,6 @@ function openFollowupRecord(type, id) {
 
 function wireFollowupEvents() {
   document.getElementById("followupBody").addEventListener("click", (e) => {
-    const row = e.target.closest("tr[data-id]");
-    if (row) openFollowupRecord(row.dataset.type, Number(row.dataset.id));
-  });
-  document.getElementById("followupSlaBody").addEventListener("click", (e) => {
     const row = e.target.closest("tr[data-id]");
     if (row) openFollowupRecord(row.dataset.type, Number(row.dataset.id));
   });
@@ -353,8 +304,6 @@ function renderDashboard() {
   const followup = computeFollowupRows();
   const overdue = followup.filter((f) => f.remaining < 0);
   const dueSoon = followup.filter((f) => f.remaining >= 0);
-  const slaAtRisk = [...requests, ...incidents].filter((r) => r.sla_flag === SLA_FLAG_AT_RISK);
-  const slaRebaseline = [...requests, ...incidents].filter((r) => r.sla_flag === SLA_FLAG_PASSED);
   const staleRequests = openRequests.filter((r) => r.is_stale);
   const staleIncidents = openIncidents.filter((r) => r.is_stale);
 
@@ -365,8 +314,6 @@ function renderDashboard() {
     dashboardTile(openIncidents.length, "Open Incidents"),
     dashboardTile(overdue.length, "Overdue", overdue.length ? "kpi-danger" : ""),
     dashboardTile(dueSoon.length, "Due within 5 Days", dueSoon.length ? "kpi-warning" : ""),
-    dashboardTile(slaAtRisk.length, "SLA At Risk", slaAtRisk.length ? "kpi-danger" : ""),
-    dashboardTile(slaRebaseline.length, "Needs Re-baseline", slaRebaseline.length ? "kpi-warning" : ""),
     dashboardTile(regulatoryOpen.length, "Open Regulatory BRs"),
     dashboardTile(staleRequests.length, `Stale BRs (${STALE_THRESHOLD_DAYS}+ days)`, staleRequests.length ? "kpi-warning" : ""),
     dashboardTile(staleIncidents.length, `Stale Incidents (${STALE_THRESHOLD_DAYS}+ days)`, staleIncidents.length ? "kpi-warning" : ""),
@@ -376,15 +323,6 @@ function renderDashboard() {
   renderBreakdown("dashboardBrStatus", countBy(requests, "status"));
   renderBreakdown("dashboardBrUnit", countBy(requests, "business_unit"));
   renderBreakdown("dashboardIncStatus", countBy(incidents, "status"));
-  renderBreakdown("dashboardBrSla", countBy(openRequests, "sla_flag"));
-  renderBreakdown("dashboardIncSla", countBy(openIncidents, "sla_flag"));
-
-  const daysByStage = new Map();
-  for (const r of [...openRequests, ...openIncidents]) {
-    if (r.sla_state === "Done") continue;
-    for (const s of r.sla_breakdown || []) daysByStage.set(s.stage, (daysByStage.get(s.stage) || 0) + s.days);
-  }
-  renderBreakdown("dashboardSlaStage", [...daysByStage.entries()].sort((a, b) => b[1] - a[1]));
 
   renderBreakdown("dashboardAvgCloseUnit", computeAvgCloseDays([...requests, ...incidents], "business_unit"), "d");
   renderBreakdown("dashboardAvgCloseCategory", computeAvgCloseDays(requests, "business_category"), "d");

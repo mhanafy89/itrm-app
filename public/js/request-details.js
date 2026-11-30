@@ -179,27 +179,6 @@ function copyFieldButton(value) {
   return `<button type="button" class="copy-field-btn" data-copy-value="${escapeHtml(value)}" title="Copy" aria-label="Copy">\u2398</button>`;
 }
 
-function renderSlaSection(r) {
-  if (!r.sla_flag) return "";
-  const val = (v) => escapeHtml(v ?? "\u2014");
-  const done = r.sla_state === "Done";
-  const gap = r.sla_gap_days == null ? "\u2014" : r.sla_gap_days > 0 ? `${r.sla_gap_days} days after planned` : `${Math.abs(r.sla_gap_days)} days before planned`;
-  const steps = (r.sla_breakdown || []).map((s) => `${escapeHtml(s.stage)} ${s.days}d`).join(" + ");
-  return `
-    <section class="view-section">
-      <h3>SLA</h3>
-      <dl class="view-grid">
-        <div><dt>SLA Status</dt><dd>${renderSlaBadge(r.sla_flag)}</dd></div>
-        <div><dt>SLA State</dt><dd>${val(r.sla_state)}</dd></div>
-        <div><dt>Remaining (working days)</dt><dd>${done ? "\u2014" : val(r.sla_remaining_days)}</dd></div>
-        <div><dt>Remaining Effort (man-days)</dt><dd>${done ? "\u2014" : val(r.sla_effort_days)}</dd></div>
-        <div><dt>SLA Target Date</dt><dd>${val(r.sla_target_date)}</dd></div>
-        <div><dt>Target vs Planned Go-Live</dt><dd>${escapeHtml(done ? "\u2014" : gap)}</dd></div>
-        ${steps ? `<div class="full"><dt>Time by Stage (working days)</dt><dd>${steps}</dd></div>` : ""}
-      </dl>
-    </section>`;
-}
-
 function renderViewBody(r) {
   const isIncidents = state.screen === "incidents";
   const bool = (v) => v
@@ -265,7 +244,6 @@ function renderViewBody(r) {
       </dl>
     </section>
     ${!isIncidents ? stageSlaSectionHtml() : ""}
-    ${renderSlaSection(r)}
     <section class="view-section">
       <h3>Record Info</h3>
       <dl class="view-grid">

@@ -1,6 +1,6 @@
 const { transaction } = require("../db/database");
 const { sendJson } = require("../lib/http-helpers");
-const { loadConfig, invalidateConfig } = require("../lib/sla");
+const { loadConfig, invalidateConfig } = require("../lib/sla-config");
 const { validateEngineSettings } = require("../lib/sla-engine");
 
 const STATES = ["Active", "Paused", "Done"];
@@ -12,7 +12,7 @@ const list = (v) => (Array.isArray(v) ? v : []);
 function validate(body) {
   const errors = [];
   const seen = new Set();
-  const clean = { stages: [], priorities: [], categories: [], statuses: [], weekend_days: [] };
+  const clean = { stages: [], priorities: [], statuses: [], weekend_days: [] };
 
   const nameOf = (kind, row) => {
     const name = String(row?.name ?? "").trim();
@@ -33,10 +33,8 @@ function validate(body) {
   for (const r of list(body.stages)) {
     const name = nameOf("Stages", r);
     if (!name) continue;
-    const row = { name, stage_order: num(r.stage_order), is_pipeline: r.is_pipeline ? 1 : 0, br_days: num(r.br_days), incident_days: num(r.incident_days), effort_days: num(r.effort_days) };
+    const row = { name, stage_order: num(r.stage_order), is_pipeline: r.is_pipeline ? 1 : 0, effort_days: num(r.effort_days) };
     if (check(Number.isInteger(row.stage_order) && row.stage_order >= 0 && row.stage_order <= 99, `Stage "${name}": order must be a whole number 0-99.`)
-      && check(Number.isInteger(row.br_days) && row.br_days >= 0 && row.br_days <= 365, `Stage "${name}": request days must be a whole number 0-365.`)
-      && check(Number.isInteger(row.incident_days) && row.incident_days >= 0 && row.incident_days <= 365, `Stage "${name}": incident days must be a whole number 0-365.`)
       && check(row.effort_days >= 0 && row.effort_days <= 999, `Stage "${name}": effort must be 0-999.`)) {
       clean.stages.push(row);
     }
@@ -44,18 +42,10 @@ function validate(body) {
   for (const r of list(body.priorities)) {
     const name = nameOf("Priorities", r);
     if (!name) continue;
-    const row = { name, factor: num(r.factor), response_hours: num(r.response_hours), update_days: num(r.update_days) };
-    if (check(row.factor > 0 && row.factor <= 10, `Priority "${name}": factor must be above 0 and at most 10.`)
-      && check(row.response_hours >= 0 && row.response_hours <= 999, `Priority "${name}": response hours must be 0-999.`)
-      && check(Number.isInteger(row.update_days) && row.update_days >= 0 && row.update_days <= 365, `Priority "${name}": update cadence must be a whole number of days 0-365.`)) {
+    const row = { name, factor: num(r.factor) };
+    if (check(row.factor > 0 && row.factor <= 10, `Priority "${name}": factor must be above 0 and at most 10.`)) {
       clean.priorities.push(row);
     }
-  }
-  for (const r of list(body.categories)) {
-    const name = nameOf("Categories", r);
-    if (!name) continue;
-    const row = { name, factor: num(r.factor) };
-    if (check(row.factor > 0 && row.factor <= 10, `Category "${name}": factor must be above 0 and at most 10.`)) clean.categories.push(row);
   }
   for (const r of list(body.statuses)) {
     const name = nameOf("Statuses", r);
@@ -79,7 +69,7 @@ async function getConfig(req, res) {
   sendJson(res, 200, await loadConfig());
 }
 
-// Full replace of the assumption tables: the editor always submits every row, so stored rows mirror what the user sees.
+// Full replace of the Stage SLA configuration tables: the editor submits every row.
 // sla_settings is the exception -- only weekend_days and the engine keys that were sent are replaced.
 async function putConfig(req, res, params, body) {
   const { errors, clean } = validate(body || {});
@@ -93,18 +83,17 @@ async function putConfig(req, res, params, body) {
   }
 
   await transaction(async (tx) => {
-    for (const t of ["sla_stages", "sla_priorities", "sla_categories", "sla_statuses"]) {
+    for (const t of ["sla_stages", "sla_priorities", "sla_statuses"]) {
       await tx.query(`DELETE FROM ${t}`);
     }
     for (const s of clean.stages) {
       await tx.query(
-        `INSERT INTO sla_stages (name, stage_order, is_pipeline, br_days, incident_days, effort_days)
-         VALUES (@name, @stage_order, @is_pipeline, @br_days, @incident_days, @effort_days)`, s);
+        `INSERT INTO sla_stages (name, stage_order, is_pipeline, effort_days)
+         VALUES (@name, @stage_order, @is_pipeline, @effort_days)`, s);
     }
     for (const p of clean.priorities) {
-      await tx.query("INSERT INTO sla_priorities (name, factor, response_hours, update_days) VALUES (@name, @factor, @response_hours, @update_days)", p);
+      await tx.query("INSERT INTO sla_priorities (name, factor) VALUES (@name, @factor)", p);
     }
-    for (const c of clean.categories) await tx.query("INSERT INTO sla_categories (name, factor) VALUES (@name, @factor)", c);
     for (const s of clean.statuses) await tx.query("INSERT INTO sla_statuses (name, state) VALUES (@name, @state)", s);
 
     const settings = { weekend_days: clean.weekend_days.join(","), ...clean.engine_settings };
@@ -119,7 +108,7 @@ async function putConfig(req, res, params, body) {
 
 async function resetConfig(req, res) {
   await transaction(async (tx) => {
-    for (const t of ["sla_stages", "sla_priorities", "sla_categories", "sla_statuses", "sla_settings"]) {
+    for (const t of ["sla_stages", "sla_priorities", "sla_statuses", "sla_settings"]) {
       await tx.query(`DELETE FROM ${t}`);
     }
   });
