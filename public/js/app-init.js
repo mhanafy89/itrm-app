@@ -42,6 +42,15 @@ function wireEvents() {
     const request = state.requests.find((r) => String(r.id) === row.dataset.baId);
     if (request) openViewPanel(request);
   });
+  document.querySelector("#baTable thead").addEventListener("click", (e) => {
+    const header = e.target.closest("th[data-ba-sort]");
+    if (!header) return;
+    const key = header.dataset.baSort;
+    state.baSort = state.baSort.key === key
+      ? { key, dir: state.baSort.dir === "asc" ? "desc" : "asc" }
+      : { key, dir: "asc" };
+    renderBaTable();
+  });
   document.getElementById("baRegulatoryFilterBtn").addEventListener("click", (e) => {
     const active = e.currentTarget.classList.toggle("active");
     e.currentTarget.setAttribute("aria-pressed", String(active));

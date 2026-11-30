@@ -7,6 +7,7 @@ const state = {
   visibleCols: null,
   incidentVisibleCols: null,
   sort: { key: null, dir: "asc" },
+  baSort: { key: null, dir: "asc" },
   screen: "requests",
   selectedIds: new Set(),
   viewMode: "open", // "open" | "closed" -- toggles completed requests by stage and status
@@ -561,11 +562,32 @@ function renderBaTable() {
     if (regulatoryOnly && !r.regulatory) return false;
     return true;
   });
-  document.getElementById("baBody").innerHTML = rows.length ? rows.map((r) => `<tr class="clickable-row" data-ba-id="${r.id}">
+  const columns = [
+    ["br_no", "BR No"], ["cr", "CR"], ["title", "Title"], ["description", "Description"],
+    ["priority", "Priority"], ["stage", "Stage"], ["status", "Status"],
+    ["analysis_planned_start_date", "Analysis Start Date"], ["analysis_planned_end_date", "Analysis End Date"],
+    ["ba_owner", "BA Owner"], ["last_comment", "Last Comment"],
+  ];
+  document.querySelector("#baTable thead tr").innerHTML = columns.map(([key, label]) => {
+    const active = state.baSort.key === key;
+    const arrow = active ? `<span class="th-sort-arrow">${state.baSort.dir === "asc" ? "\u25b2" : "\u25bc"}</span>` : "";
+    return `<th class="th-sortable" data-ba-sort="${key}" aria-sort="${active ? (state.baSort.dir === "asc" ? "ascending" : "descending") : "none"}">${escapeHtml(label)}${arrow}</th>`;
+  }).join("");
+  const sortedRows = [...rows].sort((a, b) => {
+    const key = state.baSort.key;
+    if (!key) return 0;
+    const av = String(a[key] ?? "").trim();
+    const bv = String(b[key] ?? "").trim();
+    if (!av && bv) return 1;
+    if (!bv && av) return -1;
+    const cmp = av.toLocaleLowerCase().localeCompare(bv.toLocaleLowerCase(), undefined, { numeric: true });
+    return state.baSort.dir === "asc" ? cmp : -cmp;
+  });
+  document.getElementById("baBody").innerHTML = sortedRows.length ? sortedRows.map((r) => `<tr class="clickable-row" data-ba-id="${r.id}">
     <td>${escapeHtml(r.br_no)}</td><td>${escapeHtml(r.cr)}</td><td class="td-wrap">${escapeHtml(r.title)}</td><td class="td-wrap">${escapeHtml(r.description)}</td>
     <td>${renderWorkflowBadge(r.priority, "priority")}</td><td>${renderWorkflowBadge(r.stage, "stage")}</td><td>${renderWorkflowBadge(r.status, "status")}</td>
     <td>${escapeHtml(r.analysis_planned_start_date || "")}</td><td>${escapeHtml(r.analysis_planned_end_date || "")}</td><td>${escapeHtml(r.ba_owner || "")}</td><td class="td-wrap">${escapeHtml(r.last_comment || "")}</td></tr>`).join("") : '<tr><td colspan="11" class="empty">No BA requests found.</td></tr>';
-  document.getElementById("baFooter").textContent = `${rows.length} request${rows.length === 1 ? "" : "s"}`;
+  document.getElementById("baFooter").textContent = `${sortedRows.length} request${sortedRows.length === 1 ? "" : "s"}`;
 }
 
 function renderFilterResults() {
