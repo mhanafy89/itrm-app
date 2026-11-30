@@ -1,0 +1,128 @@
+<div id="listScreen">
+    <section class="filters">
+      <button type="button" id="clearFiltersBtn" class="btn btn-clear-filters hidden">&#10005; Clear Filters</button>
+      <div class="saved-filters-wrap">
+        <button type="button" id="savedFiltersTrigger" class="btn btn-saved-filters">&#9733; Saved Filters</button>
+        <div class="saved-filters-dropdown hidden" id="savedFiltersDropdown">
+          <div class="saved-filters-save-row">
+            <input type="text" id="savedFilterName" placeholder="Name this filter&#8230;" maxlength="50" />
+            <button type="button" id="saveFilterBtn" class="btn btn-primary">Save</button>
+          </div>
+          <div class="saved-filters-divider"></div>
+          <div id="savedFiltersList"></div>
+        </div>
+      </div>
+    </section>
+    <section class="filters filter-search-row">
+      <input id="searchInput" type="search" placeholder="Search title, BR No, CR, description..." />
+      <span class="filter-summary">Filter the register to find a record quickly</span>
+    </section>
+    <section class="filters">
+      <div class="multi-select" id="filterStage" data-all-label="All Stages" data-count-suffix="Stages">
+        <button type="button" class="multi-select-trigger">All Stages</button>
+        <div class="multi-select-dropdown hidden"></div>
+      </div>
+      <div class="multi-select" id="filterStatus" data-all-label="All Statuses" data-count-suffix="Statuses">
+        <button type="button" class="multi-select-trigger">All Statuses</button>
+        <div class="multi-select-dropdown hidden"></div>
+      </div>
+      <div class="multi-select" id="filterPriority" data-all-label="All Priorities" data-count-suffix="Priorities">
+        <button type="button" class="multi-select-trigger">All Priorities</button>
+        <div class="multi-select-dropdown hidden"></div>
+      </div>
+      <div class="multi-select" id="filterSla" data-all-label="All SLA Statuses" data-count-suffix="SLA Statuses">
+        <button type="button" class="multi-select-trigger">All SLA Statuses</button>
+        <div class="multi-select-dropdown hidden"></div>
+      </div>
+      <div class="multi-select" id="filterBusinessUnit" data-all-label="All Business Units" data-count-suffix="Business Units">
+        <button type="button" class="multi-select-trigger">All Business Units</button>
+        <div class="multi-select-dropdown hidden"></div>
+      </div>
+      <div class="multi-select" id="filterBusinessCategory" data-all-label="All Business Categories" data-count-suffix="Business Categories" data-br-only>
+        <button type="button" class="multi-select-trigger">All Business Categories</button>
+        <div class="multi-select-dropdown hidden"></div>
+      </div>
+      <div class="multi-select" id="filterRequester" data-all-label="All Requesters" data-count-suffix="Requesters">
+        <button type="button" class="multi-select-trigger">All Requesters</button>
+        <div class="multi-select-dropdown hidden"></div>
+      </div>
+      <div class="multi-select" id="filterTechOwner" data-all-label="All Tech Owners" data-count-suffix="Tech Owners">
+        <button type="button" class="multi-select-trigger">All Tech Owners</button>
+        <div class="multi-select-dropdown hidden"></div>
+      </div>
+      <div class="multi-select" id="filterSystem" data-all-label="All Systems" data-count-suffix="Systems">
+        <button type="button" class="multi-select-trigger">All Systems</button>
+        <div class="multi-select-dropdown hidden"></div>
+      </div>
+      <div class="multi-select" id="filterRm" data-all-label="All RMs" data-count-suffix="RMs">
+        <button type="button" class="multi-select-trigger">All RMs</button>
+        <div class="multi-select-dropdown hidden"></div>
+      </div>
+    </section>
+    <section class="filters" id="flagFiltersSection">
+      <span class="filter-flags-label">Flags:</span>
+      <button type="button" class="btn filter-flag-btn" data-flag="newgen_related">Newgen Related</button>
+      <button type="button" class="btn filter-flag-btn" data-flag="estimated">Estimated</button>
+      <button type="button" class="btn filter-flag-btn" data-flag="ba_required">BA Required</button>
+      <button type="button" class="btn filter-flag-btn" data-flag="brd_assigned">BRD Assigned</button>
+      <button type="button" class="btn filter-flag-btn" data-flag="regulatory">Regulatory</button>
+    </section>
+
+    <div class="table-toolbar">
+      <div class="table-toolbar-left">
+        <div class="view-toggle" id="viewToggle">
+          <button type="button" class="view-toggle-btn active" data-view="open">Open</button>
+          <button type="button" class="view-toggle-btn" data-view="closed">Closed</button>
+          <button type="button" class="view-toggle-btn" data-view="all">All</button>
+        </div>
+        <button type="button" id="staleFilterBtn" class="btn filter-flag-btn">Stale (14+ days)</button>
+      </div>
+      <div id="bulkActionsBar" class="bulk-actions-bar hidden">
+        <span id="bulkSelectedCount" class="bulk-selected-count"></span>
+        <button type="button" id="bulkEditBtn" class="btn btn-primary write-only">Bulk Edit Lookups</button>
+        <button type="button" id="bulkEmailBtn" class="btn btn-primary">&#9993; Email via Outlook</button>
+        <button type="button" id="bulkClearBtn" class="btn btn-ghost">Clear selection</button>
+      </div>
+      <div class="toolbar-right">
+      <div class="col-config">
+        <button type="button" class="col-config-trigger" id="exportTrigger">&#8595; Export</button>
+        <div class="col-config-dropdown hidden" id="exportDropdown">
+          <div class="export-dropdown-header">Export to Excel (.xls)</div>
+          <button type="button" class="export-option" data-mode="displayed">Displayed Columns</button>
+          <button type="button" class="export-option" data-mode="all">All Columns</button>
+        </div>
+      </div>
+      <div class="col-config">
+        <button type="button" class="col-config-trigger" id="copyTableBtn">Copy</button>
+        <div class="col-config-dropdown hidden" id="copyDropdown">
+          <div class="export-dropdown-header">Copy table</div>
+          <button type="button" class="export-option copy-option" data-mode="displayed">Displayed Columns</button>
+          <button type="button" class="export-option copy-option" data-mode="all">All Columns</button>
+        </div>
+      </div>
+      <div class="col-config">
+        <button type="button" class="col-config-trigger" id="densityTrigger">Density</button>
+        <div class="col-config-dropdown hidden" id="densityDropdown">
+          <label class="multi-select-option"><input type="radio" name="density" value="comfortable" /> Comfortable</label>
+          <label class="multi-select-option"><input type="radio" name="density" value="compact" /> Compact</label>
+        </div>
+      </div>
+      <div class="col-config">
+        <button type="button" class="col-config-trigger" id="colConfigTrigger">Columns</button>
+        <div class="col-config-dropdown hidden" id="colConfigDropdown"></div>
+      </div>
+      </div>
+    </div>
+
+    <section class="table-wrap">
+      <table id="requestsTable">
+        <thead>
+          <tr></tr>
+        </thead>
+        <tbody id="requestsBody">
+          <tr><td colspan="9" class="empty">Loading...</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <div id="tableFooter" class="table-footer"></div>
+    </div>

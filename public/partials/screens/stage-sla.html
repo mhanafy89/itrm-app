@@ -1,0 +1,24 @@
+<section id="stageSlaScreen" class="dashboard-screen hidden">
+      <div class="dashboard-toolbar">
+        <button type="button" id="stageSlaRefreshBtn" class="btn">&#8635; Refresh</button>
+      </div>
+      <section id="stageSlaDashboard" class="dashboard-panel dashboard-panel-wide">
+        <div class="stage-sla-dash-head">
+          <h3>Stage SLA &ndash; effort-driven</h3>
+          <label>Health
+            <select id="stageSlaHealthFilter">
+              <option value="">All</option>
+              <option value="On Track">On Track</option>
+              <option value="At Risk">At Risk</option>
+              <option value="Breached">Breached</option>
+            </select>
+          </label>
+        </div>
+        <p id="stageSlaThresholds" class="followup-sla-hint"></p>
+        <div id="stageSlaTiles" class="kpi-grid"></div>
+        <h4 class="stage-sla-sub">By stage (started stages)</h4>
+        <div class="stage-sla-scroll"><table id="stageSlaStageTable" class="stage-sla-table"></table></div>
+        <h4 class="stage-sla-sub">Requests (worst first &ndash; click a row for details)</h4>
+        <div class="stage-sla-scroll stage-sla-scroll-tall"><table id="stageSlaRequestTable" class="stage-sla-table"></table></div>
+      </section>
+    </section>

@@ -1,0 +1,36 @@
+<div id="changePasswordOverlay" class="overlay hidden"></div>
+
+<div id="changePasswordModal" class="lookups-modal change-password-modal hidden" role="dialog" aria-label="Change password">
+    <div class="lookups-modal-header">
+      <h2>Change Password</h2>
+      <button id="closeChangePasswordBtn" class="btn btn-ghost" aria-label="Close">&times;</button>
+    </div>
+    <form id="changePasswordForm" class="change-password-body">
+      <label for="currentPassword">Current Password</label>
+      <input type="password" id="currentPassword" autocomplete="current-password" required />
+      <label for="newPassword">New Password</label>
+      <input type="password" id="newPassword" autocomplete="new-password" minlength="6" required />
+      <label for="confirmNewPassword">Confirm New Password</label>
+      <input type="password" id="confirmNewPassword" autocomplete="new-password" minlength="6" required />
+      <div id="changePasswordErrors" class="form-errors hidden"></div>
+      <div id="changePasswordSuccess" class="change-password-success hidden">Password changed.</div>
+      <div class="bulk-edit-actions">
+        <button type="button" id="changePasswordCancelBtn" class="btn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+
+<div id="loginScreen" class="login-screen hidden">
+    <form id="loginForm" class="login-card">
+      <div class="brand-kicker">ITRM Operations</div>
+      <h1>Business Request Tracker</h1>
+      <p class="login-subtitle">Sign in to continue</p>
+      <label for="loginUsername">Username</label>
+      <input type="text" id="loginUsername" autocomplete="username" required />
+      <label for="loginPassword">Password</label>
+      <input type="password" id="loginPassword" autocomplete="current-password" required />
+      <div id="loginError" class="login-error hidden"></div>
+      <button type="submit" class="btn btn-primary login-submit">Sign in</button>
+    </form>
+  </div>

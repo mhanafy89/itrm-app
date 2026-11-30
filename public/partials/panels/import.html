@@ -1,0 +1,21 @@
+<div id="importOverlay" class="overlay hidden"></div>
+
+<div id="importModal" class="import-modal hidden" role="dialog" aria-label="Import and merge wizard">
+    <div class="import-modal-header">
+      <div>
+        <h2 id="importTitle">Import &amp; Merge Wizard</h2>
+        <div id="importSubtitle" class="import-subtitle">Bring records in from Excel or CSV</div>
+      </div>
+      <div class="import-header-actions">
+        <button type="button" id="importHistoryBtn" class="btn btn-ghost">History</button>
+        <button type="button" id="closeImportBtn" class="btn btn-ghost" aria-label="Close">&times;</button>
+      </div>
+    </div>
+    <ol id="importSteps" class="import-steps"></ol>
+    <div id="importBody" class="import-body"></div>
+    <div class="import-footer">
+      <button type="button" id="importBackBtn" class="btn">Back</button>
+      <div id="importFooterInfo" class="import-footer-info"></div>
+      <button type="button" id="importNextBtn" class="btn btn-primary">Next</button>
+    </div>
+  </div>

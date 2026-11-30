@@ -1,0 +1,29 @@
+<section id="myFollowupsScreen" class="myfollowups-screen hidden">
+      <div class="followup-toolbar">
+        <div class="followup-legend">
+          <span class="followup-legend-item">&#9733; Requests and incidents you're following</span>
+        </div>
+        <button type="button" id="myFollowupsRefreshBtn" class="btn">&#8635; Refresh</button>
+      </div>
+      <section class="table-wrap">
+        <table id="myFollowupsTable">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Ref No</th>
+              <th class="td-wrap">Title</th>
+              <th>Business Unit</th>
+              <th>Stage</th>
+              <th>Status</th>
+              <th>Priority</th>
+              <th>Tech Owner</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="myFollowupsBody">
+            <tr><td colspan="9" class="empty">Loading...</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <div id="myFollowupsFooter" class="table-footer"></div>
+    </section>

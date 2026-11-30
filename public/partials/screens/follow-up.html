@@ -1,0 +1,59 @@
+<section id="followupScreen" class="followup-screen hidden">
+      <div class="followup-toolbar">
+        <div class="followup-legend">
+          <span class="followup-legend-item"><span class="followup-dot followup-dot-overdue"></span> Overdue</span>
+          <span class="followup-legend-item"><span class="followup-dot followup-dot-soon"></span> Due within 5 days</span>
+        </div>
+        <label class="followup-type-filter">
+          <input type="checkbox" id="followupIncludeIncidents" checked /> Include Incidents
+        </label>
+        <button type="button" id="followupRefreshBtn" class="btn">&#8635; Refresh</button>
+      </div>
+      <section class="table-wrap">
+        <table id="followupTable">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Ref No</th>
+              <th>CR</th>
+              <th class="td-wrap">Title</th>
+              <th>Business Unit</th>
+              <th>Stage</th>
+              <th>Status</th>
+              <th>Priority</th>
+              <th>Due Date</th>
+              <th>Days Remaining</th>
+              <th>Tech Owner</th>
+              <th>RM</th>
+            </tr>
+          </thead>
+          <tbody id="followupBody">
+            <tr><td colspan="12" class="empty">Loading...</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <div id="followupFooter" class="table-footer"></div>
+      <h3 class="followup-sla-title">SLA risks</h3>
+      <p class="followup-sla-hint">Open records whose planned go-live is earlier than the SLA target, or already in the past.</p>
+      <section class="table-wrap">
+        <table id="followupSlaTable">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Ref No</th>
+              <th class="td-wrap">Title</th>
+              <th>Stage</th>
+              <th>Status</th>
+              <th>Priority</th>
+              <th>Planned Go-Live</th>
+              <th>SLA Target</th>
+              <th>Target vs Planned</th>
+              <th>SLA Status</th>
+              <th>Tech Owner</th>
+            </tr>
+          </thead>
+          <tbody id="followupSlaBody"></tbody>
+        </table>
+      </section>
+      <div id="followupSlaFooter" class="table-footer"></div>
+    </section>

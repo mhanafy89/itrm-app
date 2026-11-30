@@ -1,0 +1,41 @@
+<div id="lookupsOverlay" class="overlay hidden"></div>
+
+<div id="lookupsModal" class="lookups-modal hidden">
+    <div class="lookups-modal-header">
+      <h2>Manage Lookups</h2>
+      <button id="closeLookupsBtn" class="btn btn-ghost" aria-label="Close">&times;</button>
+    </div>
+    <div class="lookups-modal-body">
+      <nav class="lookup-tabs" id="lookupTabs" aria-label="Lookup categories"></nav>
+      <div class="lookup-panel">
+        <div class="lookup-add-row">
+          <input type="text" id="lookupNewName" placeholder="New item name..." maxlength="100" />
+          <button id="lookupAddBtn" class="btn btn-primary">+ Add</button>
+        </div>
+        <div id="lookupListWrap">
+          <ul id="lookupList"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div id="slaSettingsOverlay" class="overlay hidden"></div>
+
+<div id="slaSettingsModal" class="lookups-modal sla-settings-modal hidden" role="dialog" aria-label="SLA settings">
+    <div class="lookups-modal-header">
+      <h2>SLA Settings</h2>
+      <button id="closeSlaSettingsBtn" class="btn btn-ghost" aria-label="Close">&times;</button>
+    </div>
+    <div class="lookups-modal-body">
+      <nav class="lookup-tabs" id="slaTabs" aria-label="SLA settings sections"></nav>
+      <div class="lookup-panel sla-panel">
+        <p id="slaTabHint" class="bulk-edit-hint"></p>
+        <div id="slaTableWrap" class="sla-table-wrap"></div>
+        <div id="slaErrors" class="form-errors hidden"></div>
+        <div class="sla-actions">
+          <button type="button" id="slaResetBtn" class="btn btn-danger">Reset to defaults</button>
+          <button type="button" id="slaSaveBtn" class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,41 @@
+<div id="bulkEditOverlay" class="overlay hidden"></div>
+
+<div id="bulkEditModal" class="lookups-modal bulk-edit-modal hidden" role="dialog" aria-label="Bulk edit lookup fields">
+    <div class="lookups-modal-header">
+      <h2>Bulk Edit Lookup Fields <span id="bulkEditCount" class="bulk-edit-count"></span></h2>
+      <button id="closeBulkEditBtn" class="btn btn-ghost" aria-label="Close">&times;</button>
+    </div>
+    <div class="bulk-edit-body">
+      <p class="bulk-edit-hint">Choose a value for any field you want to change. Fields left as "-- No change --" will not be touched on the selected records.</p>
+      <div class="bulk-edit-fields" id="bulkEditFields"></div>
+      <div id="bulkEditErrors" class="form-errors hidden"></div>
+      <div class="bulk-edit-actions">
+        <button type="button" id="bulkEditCancelBtn" class="btn">Cancel</button>
+        <button type="button" id="bulkEditApplyBtn" class="btn btn-primary write-only">Apply to Selected</button>
+      </div>
+    </div>
+  </div>
+
+<div id="emailOverlay" class="overlay hidden"></div>
+
+<div id="emailModal" class="lookups-modal bulk-edit-modal hidden" role="dialog" aria-label="Prepare email in Outlook">
+    <div class="lookups-modal-header">
+      <h2>Prepare Email <span id="emailCount" class="bulk-edit-count"></span></h2>
+      <button id="closeEmailBtn" class="btn btn-ghost" aria-label="Close">&times;</button>
+    </div>
+    <div class="bulk-edit-body">
+      <p class="bulk-edit-hint">The selected records are added to the email as a table (using the currently displayed columns). A draft file opens in Outlook where you can review and send it.</p>
+      <div class="bulk-edit-fields">
+        <label>To <input type="text" id="emailTo" placeholder="name@company.com; name2@company.com" /></label>
+        <label>Cc <input type="text" id="emailCc" /></label>
+        <label>Subject <input type="text" id="emailSubject" /></label>
+        <label>Message <textarea id="emailMessage" rows="4"></textarea></label>
+      </div>
+      <div id="emailErrors" class="form-errors hidden"></div>
+      <div class="bulk-edit-actions">
+        <button type="button" id="emailCancelBtn" class="btn">Cancel</button>
+        <button type="button" id="emailCopyBtn" class="btn">Copy Table</button>
+        <button type="button" id="emailOpenBtn" class="btn btn-primary">Open in Outlook</button>
+      </div>
+    </div>
+  </div>
