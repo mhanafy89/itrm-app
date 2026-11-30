@@ -1,4 +1,14 @@
-<section id="baScreen" class="dashboard-screen hidden">
+<section id="baScreen" class="followup-screen hidden">
+      <section class="filters ba-filters">
+        <div class="multi-select" id="baFilterStatus" data-all-label="All Statuses" data-count-suffix="Statuses">
+          <button type="button" class="multi-select-trigger">All Statuses</button>
+          <div class="multi-select-dropdown hidden"></div>
+        </div>
+        <div class="multi-select" id="baFilterOwner" data-all-label="All BA Owners" data-count-suffix="BA Owners">
+          <button type="button" class="multi-select-trigger">All BA Owners</button>
+          <div class="multi-select-dropdown hidden"></div>
+        </div>
+      </section>
       <section class="table-wrap">
         <table id="baTable"><thead><tr><th>BR No</th><th>CR</th><th>Title</th><th>Description</th><th>Priority</th><th>Stage</th><th>Status</th><th>Analysis Start Date</th><th>Analysis End Date</th><th>BA Owner</th><th>Last Comment</th></tr></thead>
           <tbody id="baBody"><tr><td colspan="11" class="empty">Loading...</td></tr></tbody>

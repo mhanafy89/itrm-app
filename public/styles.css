@@ -1564,6 +1564,7 @@ body.read-only .write-only { display: none !important; }
 .stage-sla-table tr.clickable-row { cursor: pointer; }
 .stage-sla-table tr.clickable-row:hover td { background: var(--ink-soft); }
 #baTable { min-width: 1200px; }
+#baScreen .ba-filters { margin-bottom: 12px; }
 #baTable td { vertical-align: top; }
 #baTable .clickable-row { cursor: pointer; }
 #baTable .clickable-row:hover td { background: var(--ink-soft); }

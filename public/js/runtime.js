@@ -364,6 +364,11 @@ const FILTER_MULTISELECTS = [
   { url: "rms", id: "filterRm", searchable: true },
 ];
 
+const BA_FILTER_MULTISELECTS = [
+  { url: "statuses", id: "baFilterStatus", searchable: true },
+  { url: "ba-owners", id: "baFilterOwner", searchable: true },
+];
+
 const FLAG_FILTERS = [
   { key: "newgen_related", label: "Newgen Related" },
   { key: "estimated",      label: "Estimated" },
@@ -506,7 +511,7 @@ function setMultiSelectExclude(id, value) {
 }
 
 function populateFilterMultiSelects() {
-  for (const { url, id, searchable } of FILTER_MULTISELECTS) {
+  for (const { url, id, searchable } of [...FILTER_MULTISELECTS, ...BA_FILTER_MULTISELECTS]) {
     const items = state.lookups[url] || [];
     const dropdown = document.querySelector(`#${id} .multi-select-dropdown`);
     const searchHtml = searchable
@@ -546,12 +551,24 @@ async function loadRequests() {
 
 function renderBaTable() {
   const baStage = (state.lookups?.stages || []).find((s) => s.name.trim().toLowerCase() === "ba");
-  const rows = state.requests.filter((r) => (baStage && Number(r.stage_id) === Number(baStage.id)) || r.ba_owner_id || r.ba_stage_seen);
+  const statusFilter = getMultiSelectValues("baFilterStatus");
+  const ownerFilter = getMultiSelectValues("baFilterOwner");
+  const rows = state.requests.filter((r) => {
+    if (!(baStage && Number(r.stage_id) === Number(baStage.id))) return false;
+    if (statusFilter.length && !statusFilter.includes(String(r.status_id))) return false;
+    if (ownerFilter.length && !ownerFilter.includes(String(r.ba_owner_id))) return false;
+    return true;
+  });
   document.getElementById("baBody").innerHTML = rows.length ? rows.map((r) => `<tr class="clickable-row" data-ba-id="${r.id}">
     <td>${escapeHtml(r.br_no)}</td><td>${escapeHtml(r.cr)}</td><td class="td-wrap">${escapeHtml(r.title)}</td><td class="td-wrap">${escapeHtml(r.description)}</td>
     <td>${renderWorkflowBadge(r.priority, "priority")}</td><td>${renderWorkflowBadge(r.stage, "stage")}</td><td>${renderWorkflowBadge(r.status, "status")}</td>
     <td>${escapeHtml(r.analysis_planned_start_date || "")}</td><td>${escapeHtml(r.analysis_planned_end_date || "")}</td><td>${escapeHtml(r.ba_owner || "")}</td><td class="td-wrap">${escapeHtml(r.last_comment || "")}</td></tr>`).join("") : '<tr><td colspan="11" class="empty">No BA requests found.</td></tr>';
   document.getElementById("baFooter").textContent = `${rows.length} request${rows.length === 1 ? "" : "s"}`;
+}
+
+function renderFilterResults() {
+  if (state.screen === "ba") renderBaTable();
+  else renderTable();
 }
 
 async function loadIncidents() {

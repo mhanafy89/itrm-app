@@ -152,7 +152,7 @@ function wireEvents() {
       else setMultiSelectExclude(id, value);
       updateMultiSelectTrigger(id);
       updateClearFiltersBtn();
-      renderTable();
+      renderFilterResults();
     });
     dropdown.addEventListener("input", (e) => {
       if (e.target.matches(".multi-select-search")) {
@@ -169,7 +169,7 @@ function wireEvents() {
         updateMultiSelectTrigger(msEl.id);
         if (!msEl.classList.contains("form-multi-select")) {
           updateClearFiltersBtn();
-          renderTable();
+          renderFilterResults();
         }
       }
     });
