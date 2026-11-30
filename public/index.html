@@ -37,7 +37,6 @@
     <button class="screen-tab" data-screen="incidents">Incidents</button>
     <button class="screen-tab" data-screen="followup">&#9200; Follow-up</button>
     <button class="screen-tab" data-screen="myfollowups">&#9733; My Follow-ups</button>
-    <button class="screen-tab" data-screen="query">&#128269; Query</button>
   </nav>
 
   <main>
@@ -92,8 +91,8 @@
 
     <section id="baScreen" class="dashboard-screen hidden">
       <section class="table-wrap">
-        <table id="baTable"><thead><tr><th>BR No</th><th>CR</th><th>Title</th><th>Description</th><th>Priority</th><th>Stage</th><th>Status</th><th>Analysis Start Date</th><th>Analysis End Date</th><th>Last Comment</th></tr></thead>
-          <tbody id="baBody"><tr><td colspan="10" class="empty">Loading...</td></tr></tbody>
+        <table id="baTable"><thead><tr><th>BR No</th><th>CR</th><th>Title</th><th>Description</th><th>Priority</th><th>Stage</th><th>Status</th><th>Analysis Start Date</th><th>Analysis End Date</th><th>BA Owner</th><th>Last Comment</th></tr></thead>
+          <tbody id="baBody"><tr><td colspan="11" class="empty">Loading...</td></tr></tbody>
         </table>
       </section>
       <div id="baFooter" class="table-footer"></div>
@@ -252,29 +251,6 @@
     </section>
     <div id="tableFooter" class="table-footer"></div>
     </div>
-
-    <section id="queryScreen" class="query-screen hidden">
-      <div class="query-layout">
-        <aside id="schemaPanel" class="schema-panel hidden">
-          <div class="schema-panel-header">
-            <strong>Schema</strong>
-            <button type="button" id="schemaPanelClose" class="btn btn-ghost">&times;</button>
-          </div>
-          <div id="schemaPanelBody" class="schema-panel-body"></div>
-        </aside>
-        <div class="query-main">
-          <div class="query-toolbar">
-            <button type="button" id="schemaToggleBtn" class="btn">&#128196; Schema</button>
-          </div>
-          <textarea id="queryInput" class="query-input" rows="8" spellcheck="false" placeholder="SELECT TOP 20 * FROM business_requests"></textarea>
-          <div class="query-actions">
-            <button type="button" id="runQueryBtn" class="btn btn-primary">&#9654; Run</button>
-            <span class="query-hint">Ctrl+Enter to run &bull; SELECT queries only</span>
-          </div>
-          <div id="queryResults"></div>
-        </div>
-      </div>
-    </section>
 
     <section id="followupScreen" class="followup-screen hidden">
       <div class="followup-toolbar">

@@ -15,7 +15,6 @@ require("./routes/incidents").register(router);
 require("./routes/lookups").register(router);
 require("./routes/sla").register(router);
 require("./routes/requestSla").register(router);
-require("./routes/query").register(router);
 require("./routes/import").register(router);
 router.get("/healthz", async (req, res) => {
   try {
@@ -29,12 +28,11 @@ router.get("/healthz", async (req, res) => {
 const PUBLIC_DIR = path.join(__dirname, "public");
 
 // Routes any logged-in user (even read-only) may call despite being POST/PUT/DELETE:
-// logging out, running a read-only SQL query, the preview-only import steps
+// logging out, the preview-only import steps
 // (the actual write happens in /api/import/commit), and changing your own password.
 const WRITE_EXEMPT_ROUTES = new Set([
   "POST /api/auth/logout",
   "PUT /api/auth/me/password",
-  "POST /api/query",
   "POST /api/import/parse",
   "POST /api/import/analyze",
 ]);

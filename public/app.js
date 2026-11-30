@@ -9,7 +9,7 @@ const state = {
   sort: { key: null, dir: "asc" },
   screen: "requests",
   selectedIds: new Set(),
-  viewMode: "open", // "open" | "closed" -- toggles whether Completed/Cancelled records are shown
+  viewMode: "open", // "open" | "closed" -- toggles completed requests by stage and status
   currentUser: null, // { id, username, name, role } once logged in
   followedRequestIds: new Set(),
   followedIncidentIds: new Set(),
@@ -550,7 +550,7 @@ function renderBaTable() {
   document.getElementById("baBody").innerHTML = rows.length ? rows.map((r) => `<tr class="clickable-row" data-ba-id="${r.id}">
     <td>${escapeHtml(r.br_no)}</td><td>${escapeHtml(r.cr)}</td><td class="td-wrap">${escapeHtml(r.title)}</td><td class="td-wrap">${escapeHtml(r.description)}</td>
     <td>${renderWorkflowBadge(r.priority, "priority")}</td><td>${renderWorkflowBadge(r.stage, "stage")}</td><td>${renderWorkflowBadge(r.status, "status")}</td>
-    <td>${escapeHtml(r.analysis_planned_start_date || "")}</td><td>${escapeHtml(r.analysis_planned_end_date || "")}</td><td class="td-wrap">${escapeHtml(r.last_comment || "")}</td></tr>`).join("") : '<tr><td colspan="10" class="empty">No BA requests found.</td></tr>';
+    <td>${escapeHtml(r.analysis_planned_start_date || "")}</td><td>${escapeHtml(r.analysis_planned_end_date || "")}</td><td>${escapeHtml(r.ba_owner || "")}</td><td class="td-wrap">${escapeHtml(r.last_comment || "")}</td></tr>`).join("") : '<tr><td colspan="11" class="empty">No BA requests found.</td></tr>';
   document.getElementById("baFooter").textContent = `${rows.length} request${rows.length === 1 ? "" : "s"}`;
 }
 
@@ -573,20 +573,18 @@ function switchScreen(screen) {
   state.selectedIds.clear();
   document.querySelectorAll(".screen-tab").forEach((t) => t.classList.toggle("active", t.dataset.screen === screen));
 
-  const isQuery = screen === "query";
   const isFollowup = screen === "followup";
   const isMyFollowups = screen === "myfollowups";
   const isDashboard = screen === "dashboard";
   const isStageSla = screen === "stagesla";
   const isBa = screen === "ba";
-  document.getElementById("listScreen").classList.toggle("hidden", isQuery || isFollowup || isMyFollowups || isDashboard || isStageSla || isBa);
+  document.getElementById("listScreen").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isBa);
   document.getElementById("baScreen").classList.toggle("hidden", !isBa);
-  document.getElementById("queryScreen").classList.toggle("hidden", !isQuery);
   document.getElementById("followupScreen").classList.toggle("hidden", !isFollowup);
   document.getElementById("myFollowupsScreen").classList.toggle("hidden", !isMyFollowups);
   document.getElementById("dashboardScreen").classList.toggle("hidden", !isDashboard);
   document.getElementById("stageSlaScreen").classList.toggle("hidden", !isStageSla);
-  document.getElementById("newRequestBtn").classList.toggle("hidden", isQuery || isFollowup || isMyFollowups || isDashboard || isStageSla || isBa);
+  document.getElementById("newRequestBtn").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isBa);
 
   if (isBa) { loadRequests().then(renderBaTable); return; }
 
@@ -610,17 +608,15 @@ function switchScreen(screen) {
     return;
   }
 
-  if (!isQuery) {
-    state.sort = { key: null, dir: "asc" };
-    state.visibleCols = loadColumnPrefs();
-    document.getElementById("newRequestBtn").textContent = screen === "incidents" ? "+ New Incident" : "+ New Request";
-    document.querySelectorAll("[data-br-only]").forEach((el) => el.classList.toggle("hidden", screen === "incidents"));
-    document.getElementById("flagFiltersSection").classList.toggle("hidden", screen === "incidents");
-    clearFilters();
-    renderTableHeader();
-    renderColConfigDropdown();
-    loadData();
-  }
+  state.sort = { key: null, dir: "asc" };
+  state.visibleCols = loadColumnPrefs();
+  document.getElementById("newRequestBtn").textContent = screen === "incidents" ? "+ New Incident" : "+ New Request";
+  document.querySelectorAll("[data-br-only]").forEach((el) => el.classList.toggle("hidden", screen === "incidents"));
+  document.getElementById("flagFiltersSection").classList.toggle("hidden", screen === "incidents");
+  clearFilters();
+  renderTableHeader();
+  renderColConfigDropdown();
+  loadData();
 }
 
 // ---- Follow-up screen: flag records whose current stage's planned end date ----
@@ -871,6 +867,12 @@ function isDoneStatus(status) {
   return FOLLOWUP_DONE_STATUSES.has(String(status || "").trim().toLowerCase());
 }
 
+function isClosedRecord(record) {
+  const stage = String(record.stage || "").trim().toLowerCase();
+  const status = String(record.status || "").trim().toLowerCase();
+  return ["deployment", "closed"].includes(stage) && ["completed", "cancelled", "closed"].includes(status);
+}
+
 function countBy(rows, key) {
   const counts = new Map();
   for (const r of rows) {
@@ -1022,7 +1024,7 @@ function wireDashboardEvents() {
 
 function applyFilters(rows) {
   if (state.viewMode !== "all") {
-    rows = rows.filter((r) => isDoneStatus(r.status) === (state.viewMode === "closed"));
+    rows = rows.filter((r) => isClosedRecord(r) === (state.viewMode === "closed"));
   }
   const search = document.getElementById("searchInput").value.trim().toLowerCase();
   const stageFilter = getMultiSelectValues("filterStage");
@@ -1193,7 +1195,7 @@ function updateViewToggle() {
   const toggle = document.getElementById("viewToggle");
   if (!toggle) return;
   const data = activeData();
-  const closedCount = data.filter((r) => isDoneStatus(r.status)).length;
+  const closedCount = data.filter(isClosedRecord).length;
   const counts = { open: data.length - closedCount, closed: closedCount, all: data.length };
   const labels = { open: "Open", closed: "Closed", all: "All" };
   toggle.querySelectorAll(".view-toggle-btn").forEach((btn) => {
@@ -1642,7 +1644,7 @@ function collectFormData() {
   } else {
     const fields = [
       "br_no", "cr", "submission_date", "business_unit_id", "business_category_id", "requester_id", "title", "description",
-      "priority_id", "stage_id", "status_id", "regulator_id",
+      "priority_id", "stage_id", "status_id", "ba_owner_id", "regulator_id",
       "regulatory_deadline", "rm_id", "closed_date",
       ...PIPELINE_FIELDS.map((f) => f.key),
     ];
@@ -1976,95 +1978,6 @@ function renderViewBody(r) {
         <button type="button" id="viewAddCommentBtn" class="btn btn-primary">Post</button>
       </div>
     </section>`;
-}
-
-// ---- Query screen ----
-
-let schemaCache = null;
-let lastQueryResult = null;
-
-async function runQuery() {
-  const sql = document.getElementById("queryInput").value.trim();
-  if (!sql) return;
-  const resultsEl = document.getElementById("queryResults");
-  resultsEl.innerHTML = `<div class="query-running">Running…</div>`;
-  lastQueryResult = null;
-  try {
-    const data = await api("/api/query", { method: "POST", body: JSON.stringify({ sql }) });
-    lastQueryResult = data;
-    renderQueryResults(data);
-  } catch (err) {
-    resultsEl.innerHTML = `<div class="query-error">${escapeHtml(err.message)}</div>`;
-  }
-}
-
-function renderQueryResults({ columns, rows, rowCount }) {
-  const el = document.getElementById("queryResults");
-  if (!rowCount) {
-    el.innerHTML = `<div class="query-empty">Query returned no rows.</div>`;
-    return;
-  }
-  const warning = rowCount > 500
-    ? ` <span class="query-warning">&mdash; large result set, consider adding TOP (n)</span>`
-    : "";
-  el.innerHTML =
-    `<div class="query-meta">${rowCount} row${rowCount !== 1 ? "s" : ""}${warning}` +
-    `<button type="button" class="btn query-export-btn" title="Export to Excel">&#8595; Export</button></div>` +
-    `<div class="query-table-wrap"><table class="query-table"><thead><tr>` +
-    columns.map((c) => `<th>${escapeHtml(c)}</th>`).join("") +
-    `</tr></thead><tbody>` +
-    rows.map((r) =>
-      `<tr>${columns.map((c) => {
-        const v = r[c];
-        return v == null
-          ? `<td><span class="query-null">NULL</span></td>`
-          : `<td>${escapeHtml(String(v))}</td>`;
-      }).join("")}</tr>`
-    ).join("") +
-    `</tbody></table></div>`;
-}
-
-function exportQueryResults() {
-  if (!lastQueryResult) return;
-  const { columns, rows } = lastQueryResult;
-  const exportCols = columns.map((c) => ({ key: c, label: c }));
-  const xml = toSpreadsheetML(rows, exportCols).replace(
-    /ss:Name="[^"]*"/,
-    'ss:Name="Query Result"'
-  );
-  const date = new Date().toISOString().slice(0, 10);
-  const blob = new Blob([xml], { type: "application/vnd.ms-excel" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `ITRM-Query-${date}.xls`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-async function toggleSchemaPanel() {
-  const panel = document.getElementById("schemaPanel");
-  if (!panel.classList.contains("hidden")) {
-    panel.classList.add("hidden");
-    return;
-  }
-  if (!schemaCache) {
-    document.getElementById("schemaPanelBody").innerHTML = `<div style="padding:10px 12px;color:var(--text-muted)">Loading…</div>`;
-    panel.classList.remove("hidden");
-    try {
-      schemaCache = await api("/api/query/schema");
-    } catch (err) {
-      document.getElementById("schemaPanelBody").innerHTML = `<div style="padding:10px 12px;color:var(--danger)">${escapeHtml(err.message)}</div>`;
-      return;
-    }
-  }
-  document.getElementById("schemaPanelBody").innerHTML = schemaCache.tables.map((t) =>
-    `<details class="schema-table"><summary class="schema-table-name">${escapeHtml(t.name)}</summary>` +
-    `<ul class="schema-cols">${t.columns.map((c) =>
-      `<li><span class="schema-col-name">${escapeHtml(c.name)}</span> <span class="schema-col-type">${escapeHtml(c.type)}</span></li>`
-    ).join("")}</ul></details>`
-  ).join("");
-  panel.classList.remove("hidden");
 }
 
 // ---- Lookups management screen ----
@@ -2830,19 +2743,6 @@ function wireEvents() {
   // Screen tabs
   document.querySelectorAll(".screen-tab").forEach((tab) => {
     tab.addEventListener("click", () => switchScreen(tab.dataset.screen));
-  });
-
-  // Query screen
-  document.getElementById("runQueryBtn").addEventListener("click", runQuery);
-  document.getElementById("queryInput").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runQuery(); }
-  });
-  document.getElementById("schemaToggleBtn").addEventListener("click", toggleSchemaPanel);
-  document.getElementById("schemaPanelClose").addEventListener("click", () => {
-    document.getElementById("schemaPanel").classList.add("hidden");
-  });
-  document.getElementById("queryResults").addEventListener("click", (e) => {
-    if (e.target.closest(".query-export-btn")) exportQueryResults();
   });
 
   // Lookups screen

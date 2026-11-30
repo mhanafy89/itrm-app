@@ -82,7 +82,6 @@ body.scroll-locked {
 
 [data-br-only].hidden { display: none; }
 #listScreen.hidden { display: none; }
-.query-screen.hidden { display: none; }
 
 main { padding: 24px 28px 40px; max-width: max-content; margin: 0 auto; }
 
@@ -1046,114 +1045,6 @@ label.field-disabled .btn-add {
   .lookup-tab { border-left: none; border-bottom: 3px solid transparent; white-space: nowrap; }
   .lookup-tab.active { border-bottom-color: var(--accent); border-left-color: transparent; }
 }
-
-/* ---- Query screen ---- */
-.query-screen { padding: 0; }
-.query-layout { display: flex; gap: 16px; align-items: flex-start; }
-.query-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-
-.query-toolbar { display: flex; gap: 8px; align-items: center; }
-
-.query-input {
-  width: 100%;
-  font-family: "Consolas", "Menlo", "Monaco", monospace;
-  font-size: 13px;
-  line-height: 1.55;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel-bg);
-  color: var(--text);
-  resize: vertical;
-  min-height: 140px;
-}
-.query-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47,95,219,.12); }
-
-.query-actions { display: flex; align-items: center; gap: 12px; }
-.query-hint { font-size: 12px; color: var(--text-muted); }
-
-.query-meta { font-size: 13px; color: var(--text-muted); padding: 4px 0; display: flex; align-items: center; gap: 10px; }
-.query-export-btn { font-size: 12px; padding: 2px 10px; }
-.query-warning { color: #b45300; }
-.query-error {
-  background: #fdf0ef;
-  border: 1px solid #f2c6c3;
-  border-radius: var(--radius);
-  color: var(--danger);
-  font-family: "Consolas", "Menlo", "Monaco", monospace;
-  font-size: 13px;
-  padding: 10px 14px;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.query-running { color: var(--text-muted); font-size: 13px; font-style: italic; padding: 6px 0; }
-.query-empty { color: var(--text-muted); font-size: 13px; padding: 6px 0; }
-
-.query-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
-.query-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-.query-table th {
-  background: var(--bg);
-  border-bottom: 2px solid var(--border);
-  padding: 7px 12px;
-  text-align: left;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.query-table td {
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-  max-width: 400px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: top;
-}
-.query-table tr:last-child td { border-bottom: none; }
-.query-table tr:hover td { background: var(--bg); }
-.query-null { color: var(--text-muted); font-style: italic; }
-
-/* Schema panel */
-.schema-panel {
-  width: 240px;
-  flex-shrink: 0;
-  background: var(--panel-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 13px;
-  max-height: calc(100vh - 140px);
-  overflow-y: auto;
-}
-.schema-panel.hidden { display: none; }
-.schema-panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  background: var(--panel-bg);
-}
-.schema-panel-body { padding: 6px 0; }
-.schema-table { border: none; }
-.schema-table > summary {
-  padding: 5px 12px;
-  cursor: pointer;
-  font-weight: 600;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--text);
-}
-.schema-table > summary::-webkit-details-marker { display: none; }
-.schema-table > summary::before { content: "▶"; font-size: 10px; color: var(--text-muted); transition: transform .15s; }
-.schema-table[open] > summary::before { transform: rotate(90deg); }
-.schema-table > summary:hover { background: var(--bg); }
-.schema-cols { list-style: none; margin: 0; padding: 0 0 4px 22px; }
-.schema-cols li { padding: 2px 10px; display: flex; gap: 8px; align-items: baseline; }
-.schema-col-name { color: var(--text); }
-.schema-col-type { font-size: 11px; color: var(--text-muted); }
 
 /* ---- Import & Merge wizard ---- */
 #importOverlay { z-index: 29; }
