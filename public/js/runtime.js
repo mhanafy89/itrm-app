@@ -542,7 +542,7 @@ function renderBaTable() {
   });
   const columns = [
     ["br_no", "BR No"], ["cr", "CR"], ["title", "Title"], ["description", "Description"],
-    ["priority", "Priority"], ["stage", "Stage"], ["status", "Status"],
+    ["priority_rank", "Priority Rank"], ["priority", "Priority"], ["stage", "Stage"], ["status", "Status"],
     ["analysis_planned_start_date", "Analysis Start Date"], ["analysis_planned_end_date", "Analysis End Date"],
     ["ba_owner", "BA Owner"], ["last_comment", "Last Comment"],
     ["brd_signed", "BRD Signed"], ["brd_signed_date", "BRD Signed Date"],
@@ -564,7 +564,7 @@ function renderBaTable() {
   });
   document.getElementById("baBody").innerHTML = sortedRows.length ? sortedRows.map((r) => `<tr class="clickable-row" data-ba-id="${r.id}">
     <td>${escapeHtml(r.br_no)}</td><td>${escapeHtml(r.cr)}</td><td class="td-wrap">${escapeHtml(r.title)}</td><td class="td-wrap">${escapeHtml(r.description)}</td>
-    <td>${renderWorkflowBadge(r.priority, "priority")}</td><td>${renderWorkflowBadge(r.stage, "stage")}</td><td>${renderWorkflowBadge(r.status, "status")}</td>
+    <td>${escapeHtml(r.priority_rank)}</td><td>${renderWorkflowBadge(r.priority, "priority")}</td><td>${renderWorkflowBadge(r.stage, "stage")}</td><td>${renderWorkflowBadge(r.status, "status")}</td>
     <td>${escapeHtml(r.analysis_planned_start_date || "")}</td><td>${escapeHtml(r.analysis_planned_end_date || "")}</td><td>${escapeHtml(r.ba_owner || "")}</td><td class="td-wrap">${escapeHtml(r.last_comment || "")}</td><td>${r.brd_signed ? "Yes" : "No"}</td><td>${escapeHtml(r.brd_signed_date || "")}</td></tr>`).join("") : '<tr><td colspan="13" class="empty">No BA requests found.</td></tr>';
   document.getElementById("baFooter").textContent = `${sortedRows.length} request${sortedRows.length === 1 ? "" : "s"}`;
 }
