@@ -108,6 +108,7 @@ CREATE TABLE dbo.business_requests (
   title                       NVARCHAR(1000) NOT NULL,
   description                 NVARCHAR(MAX)  NULL,
   priority_id                 INT            NULL CONSTRAINT FK_br_priority          REFERENCES dbo.priorities(id),
+  priority_rank               INT            NULL,  -- 1 = highest; unique per business unit (see migration 006)
   stage_id                    INT            NULL CONSTRAINT FK_br_stage             REFERENCES dbo.stages(id),
   status_id                   INT            NULL CONSTRAINT FK_br_status            REFERENCES dbo.statuses(id),
   newgen_related              BIT            NOT NULL CONSTRAINT DF_br_newgen_related DEFAULT 0,

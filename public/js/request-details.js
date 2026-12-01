@@ -205,6 +205,7 @@ function renderViewBody(r) {
       <h3>Classification</h3>
       <dl class="view-grid">
         <div><dt>Priority</dt><dd>${val(r.priority)}</dd></div>
+        ${!isIncidents ? `<div><dt>Priority Rank</dt><dd>${val(r.priority_rank)}</dd></div>` : ""}
         <div><dt>Stage</dt><dd>${val(r.stage)}</dd></div>
         <div><dt>Status</dt><dd>${val(r.status)}</dd></div>
         <div class="full"><dt>System</dt><dd>${val(r.system)}</dd></div>

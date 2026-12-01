@@ -17,6 +17,7 @@ const WRITABLE_FIELDS = [
   "title",
   "description",
   "priority_id",
+  "priority_rank",
   "stage_id",
   "status_id",
   "newgen_related",
@@ -120,6 +121,8 @@ function normalizeBody(body) {
       value = value ? 1 : 0;
     } else if (value === "" || value === undefined) {
       value = null;
+    } else if (field === "priority_rank") {
+      value = Number(value);
     }
     out[field] = value;
   }
@@ -200,10 +203,23 @@ async function checkUniqueness(data, excludeId = null) {
     const q = await queryOne(`SELECT id FROM business_requests WHERE cr = @value${exclude}`, { value: data.cr, excludeId });
     if (q) errors.push(`CR "${data.cr}" is already in use by another request.`);
   }
+  if (data.priority_rank != null && data.business_unit_id != null) {
+    const q = await queryOne(
+      `SELECT br.br_no, bu.name AS business_unit
+         FROM business_requests br
+         JOIN business_units bu ON bu.id = br.business_unit_id
+        WHERE br.business_unit_id = @bu AND br.priority_rank = @rank${excludeId ? " AND br.id <> @excludeId" : ""}`,
+      { bu: data.business_unit_id, rank: data.priority_rank, excludeId }
+    );
+    if (q) {
+      const holder = q.br_no ? ` (${q.br_no})` : "";
+      errors.push(`Priority Rank ${data.priority_rank} is already used by another request${holder} in ${q.business_unit}.`);
+    }
+  }
   return errors;
 }
 
-const UNIQUE_RACE_MESSAGE = "BR No or CR is already in use by another request.";
+const UNIQUE_RACE_MESSAGE = "BR No, CR or Priority Rank is already in use by another request.";
 
 async function create(req, res, params, body) {
   const errors = validateBusinessRequest(body);

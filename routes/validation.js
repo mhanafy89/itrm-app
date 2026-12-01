@@ -17,6 +17,7 @@ const PIPELINE_FIELDS = [
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_DATE = "2020-01-01";
 const MAX_DATE = "2035-12-31";
+const MAX_PRIORITY_RANK = 9999;
 
 function isValidDateString(s) {
   if (!s || !DATE_RE.test(s)) return false;
@@ -97,9 +98,23 @@ function validateBusinessRequest(body) {
   errors.push(...validateRegulatoryDeadline(body));
   errors.push(...validateSimpleDate(body, "brd_signed_date", "BRD Signed Date"));
   if (body.brd_signed && !body.brd_signed_date) errors.push("BRD Signed Date is required when BRD Signed is checked.");
+  errors.push(...validatePriorityRank(body));
   errors.push(...validateClosedDate(body));
   errors.push(...validatePipelineDates(body));
   return errors;
+}
+
+function validatePriorityRank(body) {
+  const value = body.priority_rank;
+  if (value === undefined || value === null || value === "") return [];
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1 || n > MAX_PRIORITY_RANK) {
+    return [`Priority Rank must be a whole number between 1 and ${MAX_PRIORITY_RANK}.`];
+  }
+  if (body.business_unit_id === undefined || body.business_unit_id === null || body.business_unit_id === "") {
+    return ["Business Unit is required when a Priority Rank is set (ranks are unique per business unit)."];
+  }
+  return [];
 }
 
 const INCIDENT_PIPELINE_FIELDS = PIPELINE_FIELDS.filter(

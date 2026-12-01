@@ -49,7 +49,7 @@ function openForm(request) {
 
   const fields = [
     "id", "br_no", "cr", "submission_date", "business_unit_id", "business_category_id", "requester_id", "title", "description", "ba_owner_id",
-    "priority_id", "stage_id", "status_id", "regulator_id",
+    "priority_id", "priority_rank", "stage_id", "status_id", "regulator_id",
     "regulatory_deadline", "brd_signed_date", "rm_id", "closed_date",
     ...PIPELINE_FIELDS.map((f) => f.key),
   ];
@@ -155,7 +155,7 @@ function collectFormData() {
   } else {
     const fields = [
       "br_no", "cr", "submission_date", "business_unit_id", "business_category_id", "requester_id", "title", "description",
-      "priority_id", "stage_id", "status_id", "ba_owner_id", "regulator_id",
+      "priority_id", "priority_rank", "stage_id", "status_id", "ba_owner_id", "regulator_id",
       "regulatory_deadline", "brd_signed_date", "rm_id", "closed_date",
       ...PIPELINE_FIELDS.map((f) => f.key),
     ];
