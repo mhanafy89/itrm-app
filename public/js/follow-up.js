@@ -272,7 +272,7 @@ function computeMonthlyTrend(rows, months = 6) {
   const created = Object.fromEntries(keys.map((k) => [k, 0]));
   const closed = Object.fromEntries(keys.map((k) => [k, 0]));
   for (const r of rows) {
-    const createdKey = monthKeyFromDate(parseDateLoose(r.created_at));
+    const createdKey = monthKeyFromDate(parseDateLoose(r.submission_date) || parseDateLoose(r.created_at));
     if (createdKey && createdKey in created) created[createdKey]++;
     if (isDoneStatus(r.status)) {
       const closedKey = monthKeyFromDate(parseDateLoose(r.closed_date) || parseDateLoose(r.updated_at));
