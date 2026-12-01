@@ -14,6 +14,7 @@ Add new screen markup under `partials/screens/` and add its include to the `<mai
 
 - `js/runtime.js`: shared state, lookup data, and common helpers
 - `js/follow-up.js` and `js/stage-sla.js`: workflow and SLA screens
+- `js/calendar.js`: calendar screen (month/week views of stage end dates)
 - `js/request-table.js`, `js/request-form.js`, `js/request-details.js`: request list, editing, and details
 - `js/lookups-sla.js`: lookup and SLA settings
 - `js/table-tools.js`: copy and export helpers

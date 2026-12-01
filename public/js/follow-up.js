@@ -114,10 +114,8 @@ async function loadFollowupData() {
 }
 
 function openFollowupRecord(type, id) {
-  const screen = type === "incidents" ? "incidents" : "requests";
-  const record = (screen === "incidents" ? state.incidents : state.requests).find((r) => r.id === id);
-  switchScreen(screen);
-  if (record) openViewPanel(record);
+  const record = (type === "incidents" ? state.incidents : state.requests).find((r) => r.id === id);
+  if (record) openViewPanel(record, type === "incidents" ? "incidents" : "requests");
 }
 
 function wireFollowupEvents() {

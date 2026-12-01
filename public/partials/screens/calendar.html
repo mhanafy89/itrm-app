@@ -1,0 +1,41 @@
+<section id="calendarScreen" class="calendar-screen hidden" aria-label="Delivery calendar">
+      <div class="calendar-toolbar">
+        <div class="calendar-nav">
+          <button type="button" id="calPrevBtn" class="btn" aria-label="Previous period" title="Previous (Left arrow)">&#8249;</button>
+          <button type="button" id="calTodayBtn" class="btn" title="Jump to today (T)">Today</button>
+          <button type="button" id="calNextBtn" class="btn" aria-label="Next period" title="Next (Right arrow)">&#8250;</button>
+          <h2 id="calTitle" class="calendar-title" aria-live="polite"></h2>
+          <input type="month" id="calJump" class="calendar-jump" aria-label="Jump to month" />
+        </div>
+        <div class="calendar-toolbar-right">
+          <div class="view-toggle" id="calViewToggle" role="group" aria-label="Calendar view">
+            <button type="button" class="view-toggle-btn active" data-cal-view="month">Month</button>
+            <button type="button" class="view-toggle-btn" data-cal-view="week">Week</button>
+          </div>
+          <button type="button" id="calRefreshBtn" class="btn">&#8635; Refresh</button>
+        </div>
+      </div>
+
+      <div class="calendar-filters">
+        <input type="search" id="calSearch" placeholder="Search ref, CR or title&#8230;" aria-label="Search calendar" />
+        <select id="calBusinessUnit" aria-label="Business Unit"><option value="">All Business Units</option></select>
+        <label class="calendar-check"><input type="checkbox" id="calShowRequests" checked /> Requests</label>
+        <label class="calendar-check"><input type="checkbox" id="calShowIncidents" checked /> Incidents</label>
+        <label class="calendar-check" title="Show every stage's end date for each record, not just its current stage"><input type="checkbox" id="calShowAllStages" /> All stage dates</label>
+        <label class="calendar-check"><input type="checkbox" id="calShowClosed" checked /> Completed</label>
+      </div>
+
+      <div id="calLegend" class="calendar-legend" role="group" aria-label="Stages"></div>
+
+      <div id="calGrid" class="calendar-grid" aria-label="Calendar"></div>
+      <div id="calFooter" class="table-footer"></div>
+
+      <div id="calDayOverlay" class="overlay hidden"></div>
+      <div id="calDayPanel" class="calendar-day-panel hidden" role="dialog" aria-modal="true" aria-labelledby="calDayTitle">
+        <div class="calendar-day-header">
+          <h3 id="calDayTitle"></h3>
+          <button type="button" id="calDayCloseBtn" class="btn btn-ghost" aria-label="Close">&times;</button>
+        </div>
+        <div id="calDayBody" class="calendar-day-body"></div>
+      </div>
+    </section>

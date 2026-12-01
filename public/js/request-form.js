@@ -6,7 +6,7 @@ const FIELD_DEPENDENCIES = {
 };
 
 function syncFormFieldStates(clearOnDisable) {
-  const isIncidents = state.screen === "incidents";
+  const isIncidents = entityType() === "incidents";
   const deps = isIncidents
     ? { estimated: FIELD_DEPENDENCIES.estimated }
     : FIELD_DEPENDENCIES;
@@ -27,7 +27,7 @@ function syncFormFieldStates(clearOnDisable) {
 }
 
 function openForm(request) {
-  const isIncidents = state.screen === "incidents";
+  const isIncidents = entityType() === "incidents";
   document.getElementById("requestForm").reset();
   document.getElementById("dateErrors").innerHTML = "";
   document.getElementById("formErrors").classList.add("hidden");
@@ -93,12 +93,13 @@ function closeForm() {
   document.getElementById("overlay").classList.add("hidden");
   document.getElementById("formPanel").classList.add("hidden");
   state.editingId = null;
+  state.contextType = null;
   unlockBodyScroll();
 }
 
 // ---- client-side mirror of the server's two-sided pipeline date validation ----
 function validatePipelineDatesClientSide() {
-  const pf = state.screen === "incidents" ? INCIDENT_PIPELINE_FIELDS : PIPELINE_FIELDS;
+  const pf = entityType() === "incidents" ? INCIDENT_PIPELINE_FIELDS : PIPELINE_FIELDS;
   const values = {};
   for (const { key } of pf) {
     values[key] = document.getElementById(key).value || null;
@@ -141,7 +142,7 @@ async function handleAddLookup(type) {
 
 function collectFormData() {
   const data = {};
-  if (state.screen === "incidents") {
+  if (entityType() === "incidents") {
     const fields = [
       "cr", "business_unit_id", "requester_id", "title", "description",
       "priority_id", "stage_id", "status_id", "rm_id", "closed_date",
@@ -193,7 +194,7 @@ async function handleSubmit(e) {
 
 async function handleDelete() {
   if (!state.editingId) return;
-  const label = state.screen === "incidents" ? "incident" : "business request";
+  const label = entityType() === "incidents" ? "incident" : "business request";
   if (!confirm(`Delete this ${label}? This cannot be undone.`)) return;
   await api(`${activeApiBase()}/${state.editingId}`, { method: "DELETE" });
   closeForm();

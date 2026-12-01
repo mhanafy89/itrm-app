@@ -253,8 +253,11 @@ function wireEvents() {
   // View panel
   document.getElementById("viewEditBtn").addEventListener("click", () => {
     const record = activeData().find((r) => r.id === state.viewingId);
+    const context = state.contextType;
     closeViewPanel();
+    state.contextType = context;
     if (record) openForm(record);
+    else state.contextType = null;
   });
   document.getElementById("viewFollowBtn").addEventListener("click", (e) => {
     const type = entityType();
@@ -360,6 +363,7 @@ function wireEvents() {
 
   wireImportWizard();
   wireFollowupEvents();
+  wireCalendarEvents();
   wireMyFollowupsEvents();
   wireDashboardEvents();
   wireSlaSettings();

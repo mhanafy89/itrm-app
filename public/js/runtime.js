@@ -10,6 +10,7 @@ const state = {
   baSort: { key: null, dir: "asc" },
   baStats: null,
   screen: "requests",
+  contextType: null, // "requests" | "incidents": overrides the screen's entity while a panel is opened from a mixed screen (calendar)
   selectedIds: new Set(),
   viewMode: "open", // "open" | "closed" -- toggles completed requests by stage and status
   currentUser: null, // { id, username, name, role } once logged in
@@ -195,16 +196,16 @@ const COLS_STORAGE_KEY = "itrm_visible_cols";
 const INCIDENT_COLS_STORAGE_KEY = "itrm_incident_cols";
 
 function activeColumns() {
-  return state.screen === "incidents" ? INCIDENT_TABLE_COLUMNS : TABLE_COLUMNS;
+  return entityType() === "incidents" ? INCIDENT_TABLE_COLUMNS : TABLE_COLUMNS;
 }
 function activeData() {
-  return state.screen === "incidents" ? state.incidents : state.requests;
+  return entityType() === "incidents" ? state.incidents : state.requests;
 }
 function activeApiBase() {
-  return state.screen === "incidents" ? "/api/incidents" : "/api/business-requests";
+  return entityType() === "incidents" ? "/api/incidents" : "/api/business-requests";
 }
 function entityType() {
-  return state.screen === "incidents" ? "incidents" : "requests";
+  return state.contextType || (state.screen === "incidents" ? "incidents" : "requests");
 }
 
 // ---- Personal "My Follow-ups" bookmarks ----
@@ -627,7 +628,10 @@ async function loadIncidents() {
 }
 
 async function loadData() {
-  if (state.screen === "incidents") await loadIncidents();
+  if (state.screen === "calendar") await loadCalendarData();
+  else if (state.screen === "followup") await loadFollowupData();
+  else if (state.screen === "myfollowups") await loadMyFollowupsData();
+  else if (state.screen === "incidents") await loadIncidents();
   else {
     await loadRequests();
     if (state.screen === "ba") {
@@ -647,15 +651,17 @@ function switchScreen(screen) {
   const isDashboard = screen === "dashboard";
   const isStageSla = screen === "stagesla";
   const isBa = screen === "ba";
-  document.getElementById("listScreen").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isBa);
+  const isCalendar = screen === "calendar";
+  document.getElementById("listScreen").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isBa || isCalendar);
   document.getElementById("baScreen").classList.toggle("hidden", !isBa);
+  document.getElementById("calendarScreen").classList.toggle("hidden", !isCalendar);
   document.getElementById("followupScreen").classList.toggle("hidden", !isFollowup);
   document.getElementById("myFollowupsScreen").classList.toggle("hidden", !isMyFollowups);
   document.getElementById("dashboardScreen").classList.toggle("hidden", !isDashboard);
   document.getElementById("stageSlaScreen").classList.toggle("hidden", !isStageSla);
-  document.getElementById("newRequestBtn").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isBa);
+  document.getElementById("newRequestBtn").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isBa || isCalendar);
 
-  if (isBa) { loadData(); return; }
+  if (isBa || isCalendar) { loadData(); return; }
 
   if (isStageSla) {
     loadStageSlaScreen();

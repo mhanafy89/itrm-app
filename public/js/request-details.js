@@ -69,7 +69,7 @@ async function handleAddComment(recordId, panel) {
 
 // Fills the drawer for `request`; also used to re-render it in place after a stage SLA change.
 function populateViewPanel(request) {
-  const isIncidents = state.screen === "incidents";
+  const isIncidents = entityType() === "incidents";
   const refNo = isIncidents ? request.incident_id : request.br_no;
   const label = isIncidents ? "Incident" : "Request";
   document.getElementById("viewPanelTitle").textContent = `${label}${refNo ? " \u2013 " + refNo : ""}`;
@@ -85,7 +85,8 @@ function populateViewPanel(request) {
   };
 }
 
-function openViewPanel(request) {
+function openViewPanel(request, contextType = null) {
+  state.contextType = contextType;
   state.viewingId = request.id;
   populateViewPanel(request);
   document.getElementById("viewOverlay").classList.remove("hidden");
@@ -97,6 +98,7 @@ function closeViewPanel() {
   document.getElementById("viewOverlay").classList.add("hidden");
   document.getElementById("viewPanel").classList.add("hidden");
   state.viewingId = null;
+  state.contextType = null;
   unlockBodyScroll();
   document.querySelectorAll("#requestsBody tr.row-highlighted").forEach((tr) => tr.classList.remove("row-highlighted"));
 }
@@ -180,7 +182,7 @@ function copyFieldButton(value) {
 }
 
 function renderViewBody(r) {
-  const isIncidents = state.screen === "incidents";
+  const isIncidents = entityType() === "incidents";
   const bool = (v) => v
     ? `<span class="view-badge view-badge-yes">Yes</span>`
     : `<span class="view-badge view-badge-no">No</span>`;
