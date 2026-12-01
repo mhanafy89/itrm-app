@@ -65,7 +65,7 @@ const TABLE_COLUMNS = [
   { key: "newgen_related",              label: "Newgen Related",          defaultVisible: false, bool: true },
   { key: "estimated",                   label: "Estimated",               defaultVisible: false, bool: true },
   { key: "ba_required",                 label: "BA Required",             defaultVisible: false, bool: true },
-  { key: "brd_assigned",                label: "BRD Assigned",            defaultVisible: false, bool: true },
+  { key: "brd_assigned",                label: "BA Assigned",            defaultVisible: false, bool: true },
   { key: "brd_signed",                  label: "BRD Signed",              defaultVisible: false, bool: true },
   { key: "brd_signed_date",             label: "BRD Signed Date",         defaultVisible: false },
   { key: "regulatory",                  label: "Regulatory",              defaultVisible: false, bool: true },
@@ -134,7 +134,7 @@ const EXPORT_COLUMNS = [
   { key: "newgen_related",               label: "Newgen Related",          bool: true },
   { key: "estimated",                    label: "Estimated",               bool: true },
   { key: "ba_required",                  label: "BA Required",             bool: true },
-  { key: "brd_assigned",                 label: "BRD Assigned",            bool: true },
+  { key: "brd_assigned",                 label: "BA Assigned",            bool: true },
   { key: "brd_signed",                   label: "BRD Signed",              bool: true },
   { key: "brd_signed_date",              label: "BRD Signed Date" },
   { key: "regulatory",                   label: "Regulatory",              bool: true },
@@ -351,7 +351,7 @@ const FLAG_FILTERS = [
   { key: "newgen_related", label: "Newgen Related" },
   { key: "estimated",      label: "Estimated" },
   { key: "ba_required",    label: "BA Required" },
-  { key: "brd_assigned",   label: "BRD Assigned" },
+  { key: "brd_assigned",   label: "BA Assigned" },
   { key: "brd_signed",     label: "BRD Signed" },
   { key: "regulatory",     label: "Regulatory" },
 ];
@@ -533,10 +533,12 @@ function renderBaTable() {
   const ownerFilter = getMultiSelectValues("baFilterOwner");
   const regulatoryOnly = document.getElementById("baRegulatoryFilterBtn")?.classList.contains("active");
   const signedOnly = document.getElementById("baBrdSignedFilterBtn")?.classList.contains("active");
+  const noOwnerOnly = document.getElementById("baNoOwnerFilterBtn")?.classList.contains("active");
   const rows = state.requests.filter((r) => {
     if (!(baStage && Number(r.stage_id) === Number(baStage.id))) return false;
     if (statusFilter.length && !statusFilter.includes(String(r.status_id))) return false;
     if (ownerFilter.length && !ownerFilter.includes(String(r.ba_owner_id))) return false;
+    if (noOwnerOnly && r.ba_owner_id) return false;
     if (regulatoryOnly && !r.regulatory) return false;
     if (signedOnly && !r.brd_signed) return false;
     return true;
@@ -545,8 +547,8 @@ function renderBaTable() {
     ["br_no", "BR No"], ["cr", "CR"], ["title", "Title"], ["description", "Description"],
     ["priority_rank", "Priority Rank"], ["priority", "Priority"], ["stage", "Stage"], ["status", "Status"],
     ["analysis_planned_start_date", "Analysis Start Date"], ["analysis_planned_end_date", "Analysis End Date"],
-    ["ba_owner", "BA Owner"], ["last_comment", "Last Comment"],
-    ["brd_signed", "BRD Signed"], ["brd_signed_date", "BRD Signed Date"],
+    ["ba_owner", "BA Owner"], 
+    ["brd_signed", "BRD Signed"], ["brd_signed_date", "BRD Signed Date"], ["last_comment", "Last Comment"],
   ];
   document.querySelector("#baTable thead tr").innerHTML = columns.map(([key, label]) => {
     const active = state.baSort.key === key;
@@ -566,7 +568,7 @@ function renderBaTable() {
   document.getElementById("baBody").innerHTML = sortedRows.length ? sortedRows.map((r) => `<tr class="clickable-row" data-ba-id="${r.id}">
     <td>${escapeHtml(r.br_no)}</td><td>${escapeHtml(r.cr)}</td><td class="td-wrap">${escapeHtml(r.title)}</td><td class="td-wrap">${escapeHtml(r.description)}</td>
     <td>${escapeHtml(r.priority_rank)}</td><td>${renderWorkflowBadge(r.priority, "priority")}</td><td>${renderWorkflowBadge(r.stage, "stage")}</td><td>${renderWorkflowBadge(r.status, "status")}</td>
-    <td>${escapeHtml(r.analysis_planned_start_date || "")}</td><td>${escapeHtml(r.analysis_planned_end_date || "")}</td><td>${escapeHtml(r.ba_owner || "")}</td><td class="td-wrap">${escapeHtml(r.last_comment || "")}</td><td>${r.brd_signed ? "Yes" : "No"}</td><td>${escapeHtml(r.brd_signed_date || "")}</td></tr>`).join("") : '<tr><td colspan="13" class="empty">No BA requests found.</td></tr>';
+    <td>${escapeHtml(r.analysis_planned_start_date || "")}</td><td>${escapeHtml(r.analysis_planned_end_date || "")}</td><td>${escapeHtml(r.ba_owner || "")}</td><td>${r.brd_signed ? "Yes" : "No"}</td><td>${escapeHtml(r.brd_signed_date || "")}</td><td class="td-wrap">${escapeHtml(r.last_comment || "")}</td></tr>`).join("") : '<tr><td colspan="13" class="empty">No BA requests found.</td></tr>';
   document.getElementById("baFooter").textContent = `${sortedRows.length} request${sortedRows.length === 1 ? "" : "s"}`;
 }
 

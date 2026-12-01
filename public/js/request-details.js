@@ -220,7 +220,7 @@ function renderViewBody(r) {
         <div><dt>Estimated</dt><dd>${bool(r.estimated)}</dd></div>
         ${!isIncidents ? `
         <div><dt>BA Required</dt><dd>${bool(r.ba_required)}</dd></div>
-        <div><dt>BRD Assigned</dt><dd>${bool(r.brd_assigned)}</dd></div>
+        <div><dt>BA Assigned</dt><dd>${bool(r.brd_assigned)}</dd></div>
         <div><dt>BRD Signed</dt><dd>${bool(r.brd_signed)}</dd></div>
         <div><dt>BRD Signed Date</dt><dd>${val(r.brd_signed_date)}</dd></div>
         ` : ""}
