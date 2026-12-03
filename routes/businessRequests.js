@@ -2,11 +2,10 @@ const { query, queryOne, transaction, isUniqueViolation } = require("../db/datab
 const { validateBusinessRequest } = require("./validation");
 const { sendJson, parseId } = require("../lib/http-helpers");
 const { resolveChangedBy } = require("../lib/current-user");
-const { withSla } = require("../lib/sla");
 const { syncLegacyRequest } = require("../lib/sla-service");
 const { parseSystemIds, setSystems } = require("../lib/systems");
 
-const BOOLEAN_FIELDS = ["newgen_related", "estimated", "ba_required", "brd_assigned", "regulatory"];
+const BOOLEAN_FIELDS = ["newgen_related", "estimated", "ba_required", "brd_assigned", "brd_signed", "regulatory"];
 
 const WRITABLE_FIELDS = [
   "br_no",
@@ -18,12 +17,15 @@ const WRITABLE_FIELDS = [
   "title",
   "description",
   "priority_id",
+  "priority_rank",
   "stage_id",
   "status_id",
   "newgen_related",
   "estimated",
   "ba_required",
   "brd_assigned",
+  "brd_signed",
+  "brd_signed_date",
   "tech_owner_id",
   "ba_owner_id",
   "regulatory",
@@ -117,8 +119,10 @@ function normalizeBody(body) {
     let value = body[field];
     if (BOOLEAN_FIELDS.includes(field)) {
       value = value ? 1 : 0;
-    } else if (value === "" || value === undefined) {
+    } else if (value === "" || value === undefined || value === null) {
       value = null;
+    } else if (field === "priority_rank") {
+      value = Number(value);
     }
     out[field] = value;
   }
@@ -152,14 +156,40 @@ function recordHistory(tx, id, changeType, snapshot, changedBy) {
 
 async function list(req, res) {
   const { rows } = await query(`${LIST_SELECT} ORDER BY br.updated_at DESC, br.id DESC`);
-  sendJson(res, 200, await withSla(rows, "requests"));
+  sendJson(res, 200, rows);
+}
+
+async function baStatistics(req, res) {
+  const now = new Date();
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1)).toISOString().slice(0, 10);
+  const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
+  const [signed, inProgress] = await Promise.all([
+    query(`SELECT br.id, br.brd_signed_date, br.ba_owner_id, bao.name AS ba_owner,
+                  sla.actual_effort_days AS ba_sla_days, sla.status AS ba_sla_status
+             FROM business_requests br
+             LEFT JOIN ba_owners bao ON bao.id = br.ba_owner_id
+             OUTER APPLY (
+               SELECT TOP 1 rs.actual_effort_days, rs.status
+                 FROM request_stages rs
+                WHERE rs.business_request_id = br.id AND LOWER(LTRIM(RTRIM(rs.stage_name))) = N'ba'
+                ORDER BY rs.stage_order
+             ) sla
+            WHERE br.brd_signed = 1
+              AND br.brd_signed_date >= @from
+              AND br.brd_signed_date < @to`, { from, to }),
+    queryOne(`SELECT COUNT(*) AS total
+                FROM business_requests br
+                JOIN stages s ON s.id = br.stage_id AND LOWER(LTRIM(RTRIM(s.name))) = N'ba'
+                JOIN statuses st ON st.id = br.status_id AND LOWER(LTRIM(RTRIM(st.name))) = N'in progress'`),
+  ]);
+  sendJson(res, 200, { from, to, signed: signed.rows, inProgress: Number(inProgress?.total || 0) });
 }
 
 async function getOne(req, res, params) {
   const id = parseId(params.id);
   const row = id && (await queryOne(`${LIST_SELECT} WHERE br.id = @id`, { id }));
   if (!row) return sendJson(res, 404, { error: "Not found." });
-  sendJson(res, 200, (await withSla([row], "requests"))[0]);
+  sendJson(res, 200, row);
 }
 
 async function checkUniqueness(data, excludeId = null) {
@@ -173,10 +203,23 @@ async function checkUniqueness(data, excludeId = null) {
     const q = await queryOne(`SELECT id FROM business_requests WHERE cr = @value${exclude}`, { value: data.cr, excludeId });
     if (q) errors.push(`CR "${data.cr}" is already in use by another request.`);
   }
+  if (data.priority_rank != null && data.business_unit_id != null) {
+    const q = await queryOne(
+      `SELECT br.br_no, bu.name AS business_unit
+         FROM business_requests br
+         JOIN business_units bu ON bu.id = br.business_unit_id
+        WHERE br.business_unit_id = @bu AND br.priority_rank = @rank${excludeId ? " AND br.id <> @excludeId" : ""}`,
+      { bu: data.business_unit_id, rank: data.priority_rank, excludeId }
+    );
+    if (q) {
+      const holder = q.br_no ? ` (${q.br_no})` : "";
+      errors.push(`Priority Rank ${data.priority_rank} is already used by another request${holder} in ${q.business_unit}.`);
+    }
+  }
   return errors;
 }
 
-const UNIQUE_RACE_MESSAGE = "BR No or CR is already in use by another request.";
+const UNIQUE_RACE_MESSAGE = "BR No, CR or Priority Rank is already in use by another request.";
 
 async function create(req, res, params, body) {
   const errors = validateBusinessRequest(body);
@@ -371,7 +414,7 @@ async function exportData(req, res) {
     if (!byRequest.has(c.business_request_id)) byRequest.set(c.business_request_id, []);
     byRequest.get(c.business_request_id).push(`[${c.created_at}] ${c.body}`);
   }
-  const data = (await withSla(requests, "requests")).map((r) => ({ ...r, all_comments: (byRequest.get(r.id) || []).join("\n") }));
+  const data = requests.map((r) => ({ ...r, all_comments: (byRequest.get(r.id) || []).join("\n") }));
   sendJson(res, 200, data);
 }
 
@@ -411,6 +454,7 @@ async function unfollow(req, res, params) {
 
 function register(router) {
   router.get("/api/business-requests/followed", listFollowedIds);
+  router.get("/api/business-requests/ba-statistics", baStatistics);
   router.get("/api/business-requests", list);
   router.get("/api/business-requests/:id", getOne);
   router.post("/api/business-requests", create);
