@@ -41,9 +41,9 @@ function xlsxWorksheet(rows, { widths = [], freezeRows = 1, filter = false, summ
   const lastRow = Math.max(1, rows.length);
   const sheetRows = rows.map((row, ri) => {
     const rowNumber = ri + 1;
-    const isSectionTitle = summary && (String(row[0] || "").endsWith("Breakdown") || row[0] === "Changes during selected period");
-    const isHeader = ri === 0 || (summary && (ri === 2 || row[0] === "Work Type" || (row[0] === "Business Unit" && ri > 2)));
-    const rowStyle = summary && (ri === 0 || isSectionTitle) ? 2 : (isHeader || (summary && row[0] === "All Business Units") ? 1 : 0);
+    const isSectionTitle = summary && (String(row[0] || "").endsWith("Breakdown") || row[0] === "Changes during selected period" || row[0] === "Business Requests — Stage and Status" || row[0] === "Incidents — Stage and Status");
+    const isHeader = ri === 0 || (summary && (ri === 2 || row[0] === "Work Type" || row[0] === "Business Unit"));
+    const rowStyle = summary && (ri === 0 || isSectionTitle) ? 2 : (isHeader || (summary && (row[0] === "All Business Units" || row[0] === "Overall Totals")) ? 1 : 0);
     return `<row r="${rowNumber}">${row.map((value, ci) => xlsxCell(value, rowNumber, ci + 1, rowStyle)).join("")}</row>`;
   }).join("");
   const cols = widths.length ? `<cols>${widths.map((width, i) => `<col min="${i + 1}" max="${i + 1}" width="${width}" customWidth="1"/>`).join("")}</cols>` : "";
@@ -99,18 +99,35 @@ function businessReportChangesToRows(historyRows, selectedUnits) {
 }
 
 function businessReportSummaryRows(requests, incidents, changes) {
-  const groupNames = (rows, key) => [...new Set(rows.map((row) => String(row[key] || "Unspecified")))].sort((a, b) => a.localeCompare(b));
-  const units = [...new Set([...requests, ...incidents].map((row) => String(row.business_unit || "Unassigned")))].sort((a, b) => a.localeCompare(b));
-  const requestStatuses = groupNames(requests, "status");
-  const incidentStatuses = groupNames(incidents, "status");
-  const rows = [["ITRM Weekly Business Status Summary"], ["Counts reflect the records included in this report."], [
-    "Business Unit", ...requestStatuses.map((name) => `Requests: ${name}`), "Total Requests",
-    ...incidentStatuses.map((name) => `Incidents: ${name}`), "Total Incidents", "Total Items",
-  ]];
-  const count = (records, unit, status) => records.filter((row) => String(row.business_unit || "Unassigned") === unit && String(row.status || "Unspecified") === status).length;
-  const total = (records, unit) => records.filter((row) => String(row.business_unit || "Unassigned") === unit).length;
-  for (const unit of units) rows.push([unit, ...requestStatuses.map((status) => count(requests, unit, status)), total(requests, unit), ...incidentStatuses.map((status) => count(incidents, unit, status)), total(incidents, unit), total(requests, unit) + total(incidents, unit)]);
-  rows.push(["All Business Units", ...requestStatuses.map((status) => requests.filter((row) => String(row.status || "Unspecified") === status).length), requests.length, ...incidentStatuses.map((status) => incidents.filter((row) => String(row.status || "Unspecified") === status).length), incidents.length, requests.length + incidents.length]);
+  const stageStatusPairs = (records) => {
+    const pairs = new Map();
+    for (const row of records) {
+      const stage = String(row.stage || "Unspecified");
+      const status = String(row.status || "Unspecified");
+      const key = `${stage}\u0000${status}`;
+      if (!pairs.has(key)) pairs.set(key, { stage, status, label: `${stage} — ${status}` });
+    }
+    return [...pairs.values()].sort((a, b) => a.stage.localeCompare(b.stage) || a.status.localeCompare(b.status));
+  };
+  const rows = [["ITRM Weekly Business Status Summary"], ["Counts reflect the records included in this report."],
+    ["Overall Totals", "Business Requests", requests.length, "Incidents", incidents.length, "All Items", requests.length + incidents.length]];
+  const addStageStatusTable = (title, records, totalLabel) => {
+    const pairs = stageStatusPairs(records);
+    const recordUnits = [...new Set(records.map((row) => String(row.business_unit || "Unassigned")))].sort((a, b) => a.localeCompare(b));
+    rows.push([], [title], ["Business Unit", ...pairs.map((pair) => pair.label), `Total ${totalLabel}`]);
+    for (const unit of recordUnits) {
+      rows.push([unit, ...pairs.map((pair) => records.filter((row) =>
+        String(row.business_unit || "Unassigned") === unit &&
+        String(row.stage || "Unspecified") === pair.stage &&
+        String(row.status || "Unspecified") === pair.status
+      ).length), records.filter((row) => String(row.business_unit || "Unassigned") === unit).length]);
+    }
+    rows.push(["All Business Units", ...pairs.map((pair) => records.filter((row) =>
+      String(row.stage || "Unspecified") === pair.stage && String(row.status || "Unspecified") === pair.status
+    ).length), records.length]);
+  };
+  addStageStatusTable("Business Requests — Stage and Status", requests, "Requests");
+  addStageStatusTable("Incidents — Stage and Status", incidents, "Incidents");
 
   const addBreakdown = (label, key) => {
     const values = [...new Set([...requests, ...incidents].map((row) => String(row[key] || "Unspecified")))].sort((a, b) => a.localeCompare(b));
@@ -120,7 +137,6 @@ function businessReportSummaryRows(requests, incidents, changes) {
     }
     rows.push(["All Items", ...values.map((value) => [...requests, ...incidents].filter((row) => String(row[key] || "Unspecified") === value).length), requests.length + incidents.length]);
   };
-  addBreakdown("Stage Breakdown", "stage");
   addBreakdown("Priority Breakdown", "priority");
   rows.push([], ["Changes during selected period"], [
     "Work Type", "Reference", "CR", "Title", "Business Unit", "Changed At", "Changed By", "Field", "Previous Value", "Current Value",
@@ -173,8 +189,12 @@ function xlsxZip(files) {
 
 function buildBusinessReportXlsx(requests, incidents, changes) {
   const summaryRows = businessReportSummaryRows(requests, incidents, changes);
+  const summaryWidths = Array(Math.max(...summaryRows.map((row) => row.length))).fill(18).map((width, i) => {
+    const widest = Math.max(...summaryRows.map((row) => String(row[i] ?? "").length + 2));
+    return Math.min(44, Math.max(i === 0 ? 24 : width, widest));
+  });
   const sheets = [
-    { name: "Summary", rows: summaryRows, widths: Array(Math.max(...summaryRows.map((row) => row.length))).fill(18).map((width, i) => i === 0 ? 28 : width), freezeRows: 3, summary: true },
+    { name: "Summary", rows: summaryRows, widths: summaryWidths, freezeRows: 3, summary: true },
     { name: "Business Requests", rows: businessReportRows(requests, BUSINESS_REPORT_COLUMNS.requests), widths: BUSINESS_REPORT_COLUMNS.requests.map(([key, label]) => key === "all_comments" || key === "description" ? 42 : Math.min(28, Math.max(14, label.length + 2))), filter: true },
     { name: "Incidents", rows: businessReportRows(incidents, BUSINESS_REPORT_COLUMNS.incidents), widths: BUSINESS_REPORT_COLUMNS.incidents.map(([key, label]) => key === "all_comments" || key === "description" ? 42 : Math.min(28, Math.max(14, label.length + 2))), filter: true },
   ];
