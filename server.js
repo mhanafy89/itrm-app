@@ -16,6 +16,7 @@ require("./routes/lookups").register(router);
 require("./routes/sla").register(router);
 require("./routes/requestSla").register(router);
 require("./routes/import").register(router);
+require("./routes/businessReport").register(router);
 router.get("/healthz", async (req, res) => {
   try {
     await query("SELECT 1 AS ok");

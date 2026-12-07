@@ -41,7 +41,7 @@ function xlsxWorksheet(rows, { widths = [], freezeRows = 1, filter = false, summ
   const lastRow = Math.max(1, rows.length);
   const sheetRows = rows.map((row, ri) => {
     const rowNumber = ri + 1;
-    const isSectionTitle = summary && String(row[0] || "").endsWith("Breakdown");
+    const isSectionTitle = summary && (String(row[0] || "").endsWith("Breakdown") || row[0] === "Changes during selected period");
     const isHeader = ri === 0 || (summary && (ri === 2 || row[0] === "Work Type" || (row[0] === "Business Unit" && ri > 2)));
     const rowStyle = summary && (ri === 0 || isSectionTitle) ? 2 : (isHeader || (summary && row[0] === "All Business Units") ? 1 : 0);
     return `<row r="${rowNumber}">${row.map((value, ci) => xlsxCell(value, rowNumber, ci + 1, rowStyle)).join("")}</row>`;
@@ -52,7 +52,53 @@ function xlsxWorksheet(rows, { widths = [], freezeRows = 1, filter = false, summ
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastColumn}${lastRow}"/>${pane}<sheetFormatPr defaultRowHeight="18"/>${cols}<sheetData>${sheetRows}</sheetData>${autoFilter}<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/></worksheet>`;
 }
 
-function businessReportSummaryRows(requests, incidents) {
+const BUSINESS_REPORT_CHANGE_FIELDS = [
+  ["priority_rank", "Priority Rank"], ["priority", "Priority"], ["stage", "Stage"], ["status", "Status"],
+  ["ba_owner", "BA Owner"], ["tech_owner", "Tech Owner"],
+  ["analysis_planned_start_date", "BA Planned Start"], ["analysis_planned_end_date", "BA Planned End"],
+  ["dev_planned_start_date", "Development Planned Start"], ["dev_planned_end_date", "Development Planned End"],
+  ["qa_planned_start_date", "QA Planned Start"], ["qa_planned_end_date", "QA Planned End"],
+  ["uat_planned_start_date", "UAT Planned Start"], ["uat_planned_date", "UAT Planned End"],
+  ["cab_date", "CAB Date"], ["deployment_planned_end_date", "Deployment Planned End"], ["closed_date", "Closed Date"],
+];
+
+function businessReportChangesToRows(historyRows, selectedUnits) {
+  const output = [];
+  for (const entry of historyRows) {
+    let current;
+    let previous;
+    try {
+      current = JSON.parse(entry.snapshot_json || "{}");
+      previous = entry.previous_snapshot_json ? JSON.parse(entry.previous_snapshot_json) : null;
+    } catch {
+      continue;
+    }
+    if (selectedUnits.size && !selectedUnits.has(String(current.business_unit_id ?? ""))) continue;
+    const base = [
+      entry.entity_type === "request" ? "Business Request" : "Incident",
+      current.br_no || current.incident_id || "",
+      current.cr || "", current.title || "", current.business_unit || "",
+      String(entry.changed_at || "").replace("T", " ").slice(0, 16), entry.changed_by || "",
+    ];
+    if (entry.change_type === "create") {
+      output.push([...base, "Record", "", "Created"]);
+      continue;
+    }
+    if (entry.change_type === "delete") {
+      output.push([...base, "Record", "Active", "Deleted"]);
+      continue;
+    }
+    if (!previous) continue;
+    for (const [key, label] of BUSINESS_REPORT_CHANGE_FIELDS) {
+      const before = previous[key] == null ? "" : String(previous[key]);
+      const after = current[key] == null ? "" : String(current[key]);
+      if (before !== after) output.push([...base, label, before, after]);
+    }
+  }
+  return output;
+}
+
+function businessReportSummaryRows(requests, incidents, changes) {
   const groupNames = (rows, key) => [...new Set(rows.map((row) => String(row[key] || "Unspecified")))].sort((a, b) => a.localeCompare(b));
   const units = [...new Set([...requests, ...incidents].map((row) => String(row.business_unit || "Unassigned")))].sort((a, b) => a.localeCompare(b));
   const requestStatuses = groupNames(requests, "status");
@@ -76,6 +122,11 @@ function businessReportSummaryRows(requests, incidents) {
   };
   addBreakdown("Stage Breakdown", "stage");
   addBreakdown("Priority Breakdown", "priority");
+  rows.push([], ["Changes during selected period"], [
+    "Work Type", "Reference", "CR", "Title", "Business Unit", "Changed At", "Changed By", "Field", "Previous Value", "Current Value",
+  ]);
+  if (changes.length) rows.push(...changes);
+  else rows.push(["No matching changes"]);
   return rows;
 }
 
@@ -120,8 +171,8 @@ function xlsxZip(files) {
   return join([...chunks, centralBytes, end]);
 }
 
-function buildBusinessReportXlsx(requests, incidents) {
-  const summaryRows = businessReportSummaryRows(requests, incidents);
+function buildBusinessReportXlsx(requests, incidents, changes) {
+  const summaryRows = businessReportSummaryRows(requests, incidents, changes);
   const sheets = [
     { name: "Summary", rows: summaryRows, widths: Array(Math.max(...summaryRows.map((row) => row.length))).fill(18).map((width, i) => i === 0 ? 28 : width), freezeRows: 3, summary: true },
     { name: "Business Requests", rows: businessReportRows(requests, BUSINESS_REPORT_COLUMNS.requests), widths: BUSINESS_REPORT_COLUMNS.requests.map(([key, label]) => key === "all_comments" || key === "description" ? 42 : Math.min(28, Math.max(14, label.length + 2))), filter: true },
@@ -182,7 +233,20 @@ async function downloadBusinessReport() {
     const [requests, incidents] = await Promise.all([api("/api/export"), api("/api/incidents/export")]);
     const filteredRequests = businessReportFilterRows(requests, units, from, to);
     const filteredIncidents = businessReportFilterRows(incidents, units, from, to);
-    const workbook = buildBusinessReportXlsx(filteredRequests, filteredIncidents);
+    let changesFrom = from;
+    let changesTo = to;
+    if (!from && !to) {
+      changesTo = new Date().toISOString().slice(0, 10);
+      const weekStart = new Date(`${changesTo}T00:00:00Z`);
+      weekStart.setUTCDate(weekStart.getUTCDate() - 6);
+      changesFrom = weekStart.toISOString().slice(0, 10);
+    }
+    const changeParams = new URLSearchParams();
+    if (changesFrom) changeParams.set("from", changesFrom);
+    if (changesTo) changeParams.set("to", changesTo);
+    const historyRows = await api(`/api/business-report/changes?${changeParams.toString()}`);
+    const reportChanges = businessReportChangesToRows(historyRows, units);
+    const workbook = buildBusinessReportXlsx(filteredRequests, filteredIncidents, reportChanges);
     const url = URL.createObjectURL(new Blob([workbook], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a");
     link.href = url;
