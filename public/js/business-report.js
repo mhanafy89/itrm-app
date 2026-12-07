@@ -19,58 +19,125 @@ const BUSINESS_REPORT_COLUMNS = {
   ],
 };
 
-function businessReportEscape(value) {
-  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "&#10;");
+function xlsxEscape(value) {
+  return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function businessReportWorksheet(name, rows, columns) {
-  const header = `<Row>${columns.map(([, label]) => `<Cell ss:StyleID="header"><Data ss:Type="String">${businessReportEscape(label)}</Data></Cell>`).join("")}</Row>`;
-  const data = rows.map((row) => `<Row>${columns.map(([key]) => `<Cell><Data ss:Type="String">${businessReportEscape(row[key])}</Data></Cell>`).join("")}</Row>`).join("");
-  return `<Worksheet ss:Name="${name}"><Table>${header}${data}</Table></Worksheet>`;
+function xlsxColumnName(number) {
+  let name = "";
+  for (let n = number; n; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + (n - 1) % 26) + name;
+  return name;
 }
 
-function businessReportSummaryWorksheet(requests, incidents) {
-  const statuses = (rows) => [...new Set(rows.map((row) => String(row.status || "Unspecified")))].sort((a, b) => a.localeCompare(b));
-  const requestStatuses = statuses(requests);
-  const incidentStatuses = statuses(incidents);
-  const units = [...new Set([...requests, ...incidents].map((row) => String(row.business_unit || "Unassigned")))].sort((a, b) => a.localeCompare(b));
-  const columns = [
-    ["Business Unit", "text"],
-    ...requestStatuses.map((status) => [`Requests: ${status}`, "request", status]),
-    ["Total Requests", "request-total"],
-    ...incidentStatuses.map((status) => [`Incidents: ${status}`, "incident", status]),
-    ["Total Incidents", "incident-total"],
-    ["Total Items", "total"],
-  ];
-  const countFor = (records, unit, status) => records.filter((row) => String(row.business_unit || "Unassigned") === unit && String(row.status || "Unspecified") === status).length;
-  const totalFor = (records, unit) => records.filter((row) => String(row.business_unit || "Unassigned") === unit).length;
-  const makeRow = (unit) => columns.map(([label, kind, status], index) => {
-    if (index === 0) return { value: unit, type: "String" };
-    if (kind === "request") return { value: countFor(requests, unit, status), type: "Number" };
-    if (kind === "incident") return { value: countFor(incidents, unit, status), type: "Number" };
-    if (kind === "request-total") return { value: totalFor(requests, unit), type: "Number" };
-    if (kind === "incident-total") return { value: totalFor(incidents, unit), type: "Number" };
-    return { value: totalFor(requests, unit) + totalFor(incidents, unit), type: "Number" };
-  });
-  const header = `<Row>${columns.map(([label]) => `<Cell ss:StyleID="header"><Data ss:Type="String">${businessReportEscape(label)}</Data></Cell>`).join("")}</Row>`;
-  const rows = [...units.map((unit) => ({ unit, total: false })), { unit: "All Business Units", total: true }].map(({ unit, total }) => {
-    const values = total
-      ? columns.map(([, kind, status], index) => {
-          if (index === 0) return { value: unit, type: "String" };
-          if (kind === "request") return { value: requests.filter((row) => String(row.status || "Unspecified") === status).length, type: "Number" };
-          if (kind === "incident") return { value: incidents.filter((row) => String(row.status || "Unspecified") === status).length, type: "Number" };
-          if (kind === "request-total") return { value: requests.length, type: "Number" };
-          if (kind === "incident-total") return { value: incidents.length, type: "Number" };
-          return { value: requests.length + incidents.length, type: "Number" };
-        })
-      : makeRow(unit);
-    return `<Row>${values.map((cell) => `<Cell><Data ss:Type="${cell.type}">${businessReportEscape(cell.value)}</Data></Cell>`).join("")}</Row>`;
+function xlsxCell(value, row, column, style = 0) {
+  const ref = `${xlsxColumnName(column)}${row}`;
+  if (typeof value === "number") return `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+  return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xlsxEscape(value)}</t></is></c>`;
+}
+
+function xlsxWorksheet(rows, { widths = [], freezeRows = 1, filter = false, summary = false } = {}) {
+  const maxColumns = Math.max(1, ...rows.map((row) => row.length));
+  const lastColumn = xlsxColumnName(maxColumns);
+  const lastRow = Math.max(1, rows.length);
+  const sheetRows = rows.map((row, ri) => {
+    const rowNumber = ri + 1;
+    const isSectionTitle = summary && String(row[0] || "").endsWith("Breakdown");
+    const isHeader = ri === 0 || (summary && (ri === 2 || row[0] === "Work Type" || (row[0] === "Business Unit" && ri > 2)));
+    const rowStyle = summary && (ri === 0 || isSectionTitle) ? 2 : (isHeader || (summary && row[0] === "All Business Units") ? 1 : 0);
+    return `<row r="${rowNumber}">${row.map((value, ci) => xlsxCell(value, rowNumber, ci + 1, rowStyle)).join("")}</row>`;
   }).join("");
-  return `<Worksheet ss:Name="Summary"><Table>${header}${rows}</Table></Worksheet>`;
+  const cols = widths.length ? `<cols>${widths.map((width, i) => `<col min="${i + 1}" max="${i + 1}" width="${width}" customWidth="1"/>`).join("")}</cols>` : "";
+  const pane = freezeRows ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${freezeRows}" topLeftCell="A${freezeRows + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${freezeRows + 1}" sqref="A${freezeRows + 1}"/></sheetView></sheetViews>` : "";
+  const autoFilter = filter ? `<autoFilter ref="A1:${lastColumn}${lastRow}"/>` : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastColumn}${lastRow}"/>${pane}<sheetFormatPr defaultRowHeight="18"/>${cols}<sheetData>${sheetRows}</sheetData>${autoFilter}<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/></worksheet>`;
 }
 
-function businessReportXml(requests, incidents) {
-  return `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="header"><Font ss:Bold="1"/><Interior ss:Color="#E8EAED" ss:Pattern="Solid"/></Style></Styles>${businessReportSummaryWorksheet(requests, incidents)}${businessReportWorksheet("Business Requests", requests, BUSINESS_REPORT_COLUMNS.requests)}${businessReportWorksheet("Incidents", incidents, BUSINESS_REPORT_COLUMNS.incidents)}</Workbook>`;
+function businessReportSummaryRows(requests, incidents) {
+  const groupNames = (rows, key) => [...new Set(rows.map((row) => String(row[key] || "Unspecified")))].sort((a, b) => a.localeCompare(b));
+  const units = [...new Set([...requests, ...incidents].map((row) => String(row.business_unit || "Unassigned")))].sort((a, b) => a.localeCompare(b));
+  const requestStatuses = groupNames(requests, "status");
+  const incidentStatuses = groupNames(incidents, "status");
+  const rows = [["ITRM Weekly Business Status Summary"], ["Counts reflect the records included in this report."], [
+    "Business Unit", ...requestStatuses.map((name) => `Requests: ${name}`), "Total Requests",
+    ...incidentStatuses.map((name) => `Incidents: ${name}`), "Total Incidents", "Total Items",
+  ]];
+  const count = (records, unit, status) => records.filter((row) => String(row.business_unit || "Unassigned") === unit && String(row.status || "Unspecified") === status).length;
+  const total = (records, unit) => records.filter((row) => String(row.business_unit || "Unassigned") === unit).length;
+  for (const unit of units) rows.push([unit, ...requestStatuses.map((status) => count(requests, unit, status)), total(requests, unit), ...incidentStatuses.map((status) => count(incidents, unit, status)), total(incidents, unit), total(requests, unit) + total(incidents, unit)]);
+  rows.push(["All Business Units", ...requestStatuses.map((status) => requests.filter((row) => String(row.status || "Unspecified") === status).length), requests.length, ...incidentStatuses.map((status) => incidents.filter((row) => String(row.status || "Unspecified") === status).length), incidents.length, requests.length + incidents.length]);
+
+  const addBreakdown = (label, key) => {
+    const values = [...new Set([...requests, ...incidents].map((row) => String(row[key] || "Unspecified")))].sort((a, b) => a.localeCompare(b));
+    rows.push([], [label], ["Work Type", ...values, "Total"]);
+    for (const [type, records] of [["Business Requests", requests], ["Incidents", incidents]]) {
+      rows.push([type, ...values.map((value) => records.filter((row) => String(row[key] || "Unspecified") === value).length), records.length]);
+    }
+    rows.push(["All Items", ...values.map((value) => [...requests, ...incidents].filter((row) => String(row[key] || "Unspecified") === value).length), requests.length + incidents.length]);
+  };
+  addBreakdown("Stage Breakdown", "stage");
+  addBreakdown("Priority Breakdown", "priority");
+  return rows;
+}
+
+function businessReportRows(rows, columns) {
+  return [[...columns.map(([, label]) => label)], ...rows.map((record) => columns.map(([key]) => record[key] ?? ""))];
+}
+
+function xlsxCrc32(bytes) {
+  let crc = -1;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
+  }
+  return (crc ^ -1) >>> 0;
+}
+
+function xlsxZip(files) {
+  const encoder = new TextEncoder();
+  const entries = files.map(([name, content]) => ({ name: encoder.encode(name), data: encoder.encode(content) }));
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  const u16 = (value) => [value & 255, (value >>> 8) & 255];
+  const u32 = (value) => [value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255];
+  const join = (parts) => {
+    const size = parts.reduce((sum, part) => sum + part.length, 0);
+    const result = new Uint8Array(size);
+    let cursor = 0;
+    for (const part of parts) { result.set(part, cursor); cursor += part.length; }
+    return result;
+  };
+  for (const entry of entries) {
+    const crc = xlsxCrc32(entry.data);
+    const local = join([new Uint8Array([...u32(0x04034B50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(entry.data.length), ...u32(entry.data.length), ...u16(entry.name.length), ...u16(0)]), entry.name, entry.data]);
+    chunks.push(local);
+    const dir = join([new Uint8Array([...u32(0x02014B50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(entry.data.length), ...u32(entry.data.length), ...u16(entry.name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), entry.name]);
+    central.push(dir);
+    offset += local.length;
+  }
+  const centralBytes = join(central);
+  const end = new Uint8Array([...u32(0x06054B50), ...u16(0), ...u16(0), ...u16(entries.length), ...u16(entries.length), ...u32(centralBytes.length), ...u32(offset), ...u16(0)]);
+  return join([...chunks, centralBytes, end]);
+}
+
+function buildBusinessReportXlsx(requests, incidents) {
+  const summaryRows = businessReportSummaryRows(requests, incidents);
+  const sheets = [
+    { name: "Summary", rows: summaryRows, widths: Array(Math.max(...summaryRows.map((row) => row.length))).fill(18).map((width, i) => i === 0 ? 28 : width), freezeRows: 3, summary: true },
+    { name: "Business Requests", rows: businessReportRows(requests, BUSINESS_REPORT_COLUMNS.requests), widths: BUSINESS_REPORT_COLUMNS.requests.map(([key, label]) => key === "all_comments" || key === "description" ? 42 : Math.min(28, Math.max(14, label.length + 2))), filter: true },
+    { name: "Incidents", rows: businessReportRows(incidents, BUSINESS_REPORT_COLUMNS.incidents), widths: BUSINESS_REPORT_COLUMNS.incidents.map(([key, label]) => key === "all_comments" || key === "description" ? 42 : Math.min(28, Math.max(14, label.length + 2))), filter: true },
+  ];
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`;
+  const workbook = `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sheet, i) => `<sheet name="${sheet.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF173B4D"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE8ED"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border/><border><bottom style="thin"><color rgb="FFB9C7CE"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0"/></cellXfs></styleSheet>`;
+  const files = [
+    ["[Content_Types].xml", contentTypes],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", workbook], ["xl/_rels/workbook.xml.rels", rels], ["xl/styles.xml", styles],
+    ...sheets.map((sheet, i) => [`xl/worksheets/sheet${i + 1}.xml`, xlsxWorksheet(sheet.rows, sheet)]),
+  ];
+  return xlsxZip(files);
 }
 
 function businessReportFilterRows(rows, units, from, to) {
@@ -115,11 +182,11 @@ async function downloadBusinessReport() {
     const [requests, incidents] = await Promise.all([api("/api/export"), api("/api/incidents/export")]);
     const filteredRequests = businessReportFilterRows(requests, units, from, to);
     const filteredIncidents = businessReportFilterRows(incidents, units, from, to);
-    const xml = businessReportXml(filteredRequests, filteredIncidents);
-    const url = URL.createObjectURL(new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8" }));
+    const workbook = buildBusinessReportXlsx(filteredRequests, filteredIncidents);
+    const url = URL.createObjectURL(new Blob([workbook], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `ITRM-Business-Status-${new Date().toISOString().slice(0, 10)}.xls`;
+    link.download = `ITRM-Business-Status-${new Date().toISOString().slice(0, 10)}.xlsx`;
     link.click();
     URL.revokeObjectURL(url);
     closeBusinessReport();
