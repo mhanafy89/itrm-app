@@ -10,6 +10,9 @@ function wireEvents() {
   Object.keys(FIELD_DEPENDENCIES).forEach((id) => {
     document.getElementById(id).addEventListener("change", () => syncFormFieldStates(true));
   });
+  document.getElementById("stage_id").addEventListener("change", syncAutomaticBaFlags);
+  document.getElementById("ba_required").addEventListener("change", syncAutomaticBaFlags);
+  document.getElementById("brd_assigned").addEventListener("change", syncAutomaticBaFlags);
   document.getElementById("brd_signed").addEventListener("change", (e) => {
     const date = document.getElementById("brd_signed_date");
     if (!e.currentTarget.checked || date.value) return;
@@ -233,6 +236,7 @@ function wireEvents() {
       if (!opt) return;
       hidden.value = opt.dataset.value;
       input.value = opt.dataset.value ? opt.textContent : "";
+      if (hidden.id === "ba_owner_id") syncAutomaticBaFlags();
       dropdown.classList.add("hidden");
       dropdown.querySelectorAll(".form-combo-option").forEach((o) => (o.style.display = ""));
     });

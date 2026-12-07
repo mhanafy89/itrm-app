@@ -26,6 +26,18 @@ function syncFormFieldStates(clearOnDisable) {
   }
 }
 
+function syncAutomaticBaFlags() {
+  if (entityType() === "incidents") return;
+  const stageId = document.getElementById("stage_id").value;
+  const stage = (state.lookups?.stages || []).find((item) => String(item.id) === String(stageId));
+  if (String(stage?.name || "").trim().toLowerCase() === "ba") {
+    document.getElementById("ba_required").checked = true;
+  }
+  if (document.getElementById("ba_owner_id").value) {
+    document.getElementById("brd_assigned").checked = true;
+  }
+}
+
 function openForm(request) {
   const isIncidents = entityType() === "incidents";
   document.getElementById("requestForm").reset();
@@ -72,6 +84,7 @@ function openForm(request) {
   for (const key of boolFields) {
     document.getElementById(key).checked = request ? !!request[key] : false;
   }
+  syncAutomaticBaFlags();
 
   const commentSection = document.getElementById("formCommentSection");
   if (request) {

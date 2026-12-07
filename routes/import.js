@@ -483,6 +483,13 @@ function buildEntityBody(target, rec, existingRow) {
   return body;
 }
 
+function applyAutomaticBusinessFlags(target, body, lookups) {
+  if (target !== "business_requests") return body;
+  if (String(lookups.nameFor("stages", body.stage_id) || "").trim().toLowerCase() === "ba") body.ba_required = 1;
+  if (body.ba_owner_id != null) body.brd_assigned = 1;
+  return body;
+}
+
 // Keeps the multi tech-owner junction table in sync with the single tech_owner_id
 // column imported rows carry (import only ever assigns one owner per row).
 async function syncTechOwnerJunction(target, id, techOwnerId) {
@@ -617,10 +624,11 @@ async function commit(req, res, params, body) {
       } else if (action === "insert") {
         await applyLookupCreation(target, rec, lookups);
         const conflict = await keyConflict(target, rec.store, null);
-        const validationErrors = TARGETS[target].validate(buildEntityBody(target, rec, null));
+        const entityBody = applyAutomaticBusinessFlags(target, buildEntityBody(target, rec, null), lookups);
+        const validationErrors = TARGETS[target].validate(entityBody);
         if (conflict) throw new Error(conflict);
         if (validationErrors.length) throw new Error(validationErrors.join(" "));
-        entityId = await insertEntity(target, buildEntityBody(target, rec, null), changedBy);
+        entityId = await insertEntity(target, entityBody, changedBy);
         outcome = "new";
         counts.new++;
       } else if (action === "update") {
@@ -628,7 +636,7 @@ async function commit(req, res, params, body) {
         if (!existing) throw new Error("No matching record found to update.");
         entityId = existing.row.id;
         await applyLookupCreation(target, rec, lookups);
-        const merged = buildEntityBody(target, rec, existing.row);
+        const merged = applyAutomaticBusinessFlags(target, buildEntityBody(target, rec, existing.row), lookups);
         const conflict = await keyConflict(target, merged, existing.row.id);
         const validationErrors = TARGETS[target].validate(merged);
         if (conflict) throw new Error(conflict);

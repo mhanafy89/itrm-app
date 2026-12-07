@@ -119,14 +119,21 @@ function normalizeBody(body) {
     let value = body[field];
     if (BOOLEAN_FIELDS.includes(field)) {
       value = value ? 1 : 0;
+    } else if (field === "priority_rank") {
+      value = value === undefined || value === null || String(value).trim() === "" ? null : Number(value);
     } else if (value === "" || value === undefined) {
       value = null;
-    } else if (field === "priority_rank") {
-      value = Number(value);
     }
     out[field] = value;
   }
   return out;
+}
+
+async function applyAutomaticBaFlags(data) {
+  if (data.ba_owner_id != null) data.brd_assigned = 1;
+  if (data.stage_id == null) return;
+  const stage = await queryOne("SELECT name FROM stages WHERE id = @id", { id: data.stage_id });
+  if (String(stage?.name || "").trim().toLowerCase() === "ba") data.ba_required = 1;
 }
 
 // Accepts the multi tech-owner selection sent by the form (`tech_owner_ids`, an array of ids).
@@ -228,6 +235,7 @@ async function create(req, res, params, body) {
   const techOwnerIds = parseTechOwnerIds(body);
   const systemIds = parseSystemIds(body);
   const data = normalizeBody(body);
+  await applyAutomaticBaFlags(data);
   data.tech_owner_id = techOwnerIds[0] || null;
   const uniqueErrors = await checkUniqueness(data);
   if (uniqueErrors.length) return sendJson(res, 400, { errors: uniqueErrors });
@@ -269,6 +277,7 @@ async function update(req, res, params, body) {
   const techOwnerIds = parseTechOwnerIds(body);
   const systemIds = parseSystemIds(body);
   const data = normalizeBody(body);
+  await applyAutomaticBaFlags(data);
   data.tech_owner_id = techOwnerIds[0] || null;
   const uniqueErrors = await checkUniqueness(data, id);
   if (uniqueErrors.length) return sendJson(res, 400, { errors: uniqueErrors });
@@ -327,7 +336,13 @@ async function bulkUpdate(req, res, params, body) {
   }
 
   const changedBy = resolveChangedBy(req, body.changed_by);
-  const setClause = fieldNames.map((f) => `${f} = @${f}`).join(", ");
+  const setExpressions = fieldNames.map((f) => `${f} = @${f}`);
+  if (fieldNames.includes("stage_id") && data.stage_id != null) {
+    const stage = await queryOne("SELECT name FROM stages WHERE id = @id", { id: data.stage_id });
+    if (String(stage?.name || "").trim().toLowerCase() === "ba") setExpressions.push("ba_required = 1");
+  }
+  if (fieldNames.includes("ba_owner_id") && data.ba_owner_id != null) setExpressions.push("brd_assigned = 1");
+  const setClause = setExpressions.join(", ");
   const updateSql = `UPDATE business_requests SET ${setClause}, updated_at = SYSUTCDATETIME(), updated_by = @changedBy WHERE id = @id`;
 
   let updated = 0;
