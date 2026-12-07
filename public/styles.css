@@ -917,6 +917,17 @@ label.field-disabled .btn-add {
 }
 
 /* ---- Lookups management modal ---- */
+#businessReportOverlay { z-index: 39; }
+#businessReportModal { z-index: 40; width: min(620px, 96vw); }
+.business-report-hint { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.business-report-body { padding: 18px 22px; display: grid; gap: 16px; overflow-y: auto; }
+.business-report-body > label { display: grid; gap: 7px; font-weight: 600; }
+.business-report-body select { width: 100%; min-height: 130px; }
+.business-report-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.business-report-dates label { display: grid; gap: 6px; font-weight: 600; }
+.business-report-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px; border-top: 1px solid var(--border); }
+
+/* ---- Lookups management modal ---- */
 #lookupsOverlay { z-index: 19; }
 
 .lookups-modal {

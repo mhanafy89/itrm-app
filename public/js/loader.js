@@ -18,6 +18,7 @@
       "/js/request-details.js",
       "/js/lookups-sla.js",
       "/js/table-tools.js",
+      "/js/business-report.js",
       "/js/import.js",
       "/js/app-init.js",
     ];

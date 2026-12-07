@@ -1,0 +1,21 @@
+<div id="businessReportOverlay" class="overlay hidden"></div>
+<section id="businessReportModal" class="lookups-modal hidden" role="dialog" aria-modal="true" aria-labelledby="businessReportTitle">
+  <header class="lookups-modal-header">
+    <div><h2 id="businessReportTitle">Weekly Business Status Report</h2><p class="business-report-hint">Exports a current status snapshot. Optional dates filter records by their last updated date.</p></div>
+    <button type="button" id="businessReportClose" class="btn btn-ghost" aria-label="Close">&times;</button>
+  </header>
+  <div class="business-report-body">
+    <label>Business units <span class="business-report-hint">(leave empty for all)</span>
+      <select id="businessReportUnits" multiple size="7" aria-label="Business units"></select>
+    </label>
+    <div class="business-report-dates">
+      <label>Updated from <input type="date" id="businessReportFrom"></label>
+      <label>Updated through <input type="date" id="businessReportTo"></label>
+    </div>
+    <div id="businessReportError" class="form-errors hidden" role="alert"></div>
+  </div>
+  <footer class="business-report-footer">
+    <button type="button" id="businessReportCancel" class="btn">Cancel</button>
+    <button type="button" id="businessReportExport" class="btn btn-primary">Download Excel report</button>
+  </footer>
+</section>
