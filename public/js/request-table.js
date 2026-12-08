@@ -58,6 +58,7 @@ function applyFilters(rows) {
   const techOwnerFilter = getMultiSelectValues("filterTechOwner");
   const systemFilter = getMultiSelectValues("filterSystem");
   const rmFilter = getMultiSelectValues("filterRm");
+  const baOwnerFilter = getMultiSelectValues("filterBaOwner");
   const dateField = document.getElementById("dateFieldFilter")?.value || "";
   const dateFrom = document.getElementById("dateFromFilter")?.value || "";
   const dateTo = document.getElementById("dateToFilter")?.value || "";
@@ -71,6 +72,7 @@ function applyFilters(rows) {
   if (requesterFilter.length) rows = rows.filter((r) => requesterFilter.includes(String(r.requester_id)));
   if (techOwnerFilter.length) rows = rows.filter((r) => String(r.tech_owner_ids || "").split(",").some((id) => techOwnerFilter.includes(id)));
   if (rmFilter.length) rows = rows.filter((r) => rmFilter.includes(String(r.rm_id)));
+  if (baOwnerFilter.length) rows = rows.filter((r) => baOwnerFilter.includes(String(r.ba_owner_id)));
   if (systemFilter.length) rows = rows.filter((r) => String(r.system_ids || "").split(",").some((id) => systemFilter.includes(id)));
   if (dateField && (dateFrom || dateTo)) rows = rows.filter((r) => {
     const date = String(r[dateField] || "").slice(0, 10);

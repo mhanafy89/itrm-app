@@ -340,6 +340,7 @@ const FILTER_MULTISELECTS = [
   { url: "tech-owners", id: "filterTechOwner", searchable: true },
   { url: "systems", id: "filterSystem", searchable: true },
   { url: "rms", id: "filterRm", searchable: true },
+  { url: "ba-owners", id: "filterBaOwner", searchable: true },
 ];
 
 const BA_FILTER_MULTISELECTS = [
