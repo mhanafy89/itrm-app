@@ -92,6 +92,8 @@ main { padding: 24px 28px 40px; max-width: max-content; margin: 0 auto; }
   flex-wrap: wrap;
 }
 
+.filters-no-margin-bottom { margin-bottom: 0px; }
+
 .filter-search-row { align-items: center; margin-bottom: 16px; }
 .filter-search-row input[type="search"] { height: 42px; padding-left: 14px; border-color: #b9cbd1; box-shadow: 0 2px 4px rgba(16,44,58,.04); }
 .filter-summary { color: var(--text-muted); font-size: 12px; }
