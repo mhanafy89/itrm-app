@@ -129,6 +129,7 @@ function wireFollowupEvents() {
 }
 
 // ---- My Follow-ups screen: records the current user chose to bookmark. ----
+const MY_FOLLOWUPS_SORT = { key: "refNo", direction: "asc" };
 
 function computeMyFollowupRows() {
   const sources = [
@@ -190,6 +191,34 @@ function filterMyFollowupRows(rows) {
   });
 }
 
+function sortMyFollowupRows(rows) {
+  const { key, direction } = MY_FOLLOWUPS_SORT;
+  const valueFor = (item) => key === "type"
+    ? (item.type === "incidents" ? "Incident" : "Business Request")
+    : key === "refNo" ? item.refNo : key === "priority_rank" ? item.record.priority_rank : item.record[key];
+  return [...rows].sort((a, b) => {
+    const av = valueFor(a);
+    const bv = valueFor(b);
+    if (key === "priority_rank") {
+      const aMissing = av === null || av === undefined || av === "";
+      const bMissing = bv === null || bv === undefined || bv === "";
+      if (aMissing !== bMissing) return aMissing ? 1 : -1;
+      if (!aMissing && Number(av) !== Number(bv)) return (Number(av) - Number(bv)) * (direction === "asc" ? 1 : -1);
+    }
+    const compare = String(av || "").localeCompare(String(bv || ""), undefined, { numeric: true, sensitivity: "base" });
+    return direction === "asc" ? compare : -compare;
+  });
+}
+
+function renderMyFollowupSortIndicators() {
+  document.querySelectorAll("#myFollowupsTable th[data-my-followup-sort]").forEach((th) => {
+    const active = MY_FOLLOWUPS_SORT.key === th.dataset.myFollowupSort;
+    const direction = active ? MY_FOLLOWUPS_SORT.direction : "none";
+    th.setAttribute("aria-sort", direction === "none" ? "none" : direction === "asc" ? "ascending" : "descending");
+    th.innerHTML = `${escapeHtml(th.dataset.label)}${active ? `<span class="th-sort-arrow">${direction === "asc" ? "▲" : "▼"}</span>` : ""}`;
+  });
+}
+
 function updateMyFollowupsClearButton() {
   const active = document.getElementById("myFollowupsSearch").value || document.getElementById("myFollowupsType").value ||
     document.getElementById("myFollowupsBusinessUnit").value || document.getElementById("myFollowupsStage").value ||
@@ -201,8 +230,9 @@ function updateMyFollowupsClearButton() {
 function renderMyFollowupsTable() {
   const tbody = document.getElementById("myFollowupsBody");
   const footer = document.getElementById("myFollowupsFooter");
+  renderMyFollowupSortIndicators();
   const allRows = computeMyFollowupRows();
-  const rows = filterMyFollowupRows(allRows);
+  const rows = sortMyFollowupRows(filterMyFollowupRows(allRows));
 
   if (!allRows.length) {
     tbody.innerHTML = `<tr><td colspan="10" class="empty">You're not following anything yet. Use the \u2606 star button to follow a request or incident.</td></tr>`;
@@ -241,6 +271,13 @@ async function loadMyFollowupsData() {
 }
 
 function wireMyFollowupsEvents() {
+  document.querySelector("#myFollowupsTable thead").addEventListener("click", (event) => {
+    const header = event.target.closest("th[data-my-followup-sort]");
+    if (!header) return;
+    MY_FOLLOWUPS_SORT.direction = MY_FOLLOWUPS_SORT.key === header.dataset.myFollowupSort && MY_FOLLOWUPS_SORT.direction === "asc" ? "desc" : "asc";
+    MY_FOLLOWUPS_SORT.key = header.dataset.myFollowupSort;
+    renderMyFollowupsTable();
+  });
   document.getElementById("myFollowupsBody").addEventListener("click", (e) => {
     const unfollowBtn = e.target.closest(".myfollowups-unfollow");
     if (unfollowBtn) {
