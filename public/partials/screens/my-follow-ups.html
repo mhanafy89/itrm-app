@@ -5,6 +5,15 @@
         </div>
         <button type="button" id="myFollowupsRefreshBtn" class="btn">&#8635; Refresh</button>
       </div>
+      <section class="myfollowups-filters" aria-label="My Follow-ups filters">
+        <label>Search<input type="search" id="myFollowupsSearch" placeholder="Reference, CR, or title" /></label>
+        <label>Work Type<select id="myFollowupsType"><option value="">All Types</option><option value="requests">Business Requests</option><option value="incidents">Incidents</option></select></label>
+        <label>Business Unit<select id="myFollowupsBusinessUnit"><option value="">All Business Units</option></select></label>
+        <label>Stage<select id="myFollowupsStage"><option value="">All Stages</option></select></label>
+        <label>Status<select id="myFollowupsStatus"><option value="">All Statuses</option></select></label>
+        <label>Priority<select id="myFollowupsPriority"><option value="">All Priorities</option></select></label>
+        <button type="button" id="myFollowupsClearFilters" class="btn">Clear filters</button>
+      </section>
       <section class="table-wrap">
         <table id="myFollowupsTable">
           <thead>
@@ -15,13 +24,14 @@
               <th>Business Unit</th>
               <th>Stage</th>
               <th>Status</th>
+              <th>Priority Rank</th>
               <th>Priority</th>
               <th>Tech Owner</th>
               <th></th>
             </tr>
           </thead>
           <tbody id="myFollowupsBody">
-            <tr><td colspan="9" class="empty">Loading...</td></tr>
+            <tr><td colspan="10" class="empty">Loading...</td></tr>
           </tbody>
         </table>
       </section>

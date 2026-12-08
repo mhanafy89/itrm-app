@@ -239,7 +239,11 @@ async function toggleFollow(type, id, shouldFollow) {
     if (entityType() === type) renderTable();
     if (state.viewingId === id && entityType() === type) updateViewFollowButton(type, id);
     if (state.editingId === id && entityType() === type) updateFormFollowButton(type, id);
-    if (state.screen === "myfollowups") renderMyFollowupsTable();
+    if (state.screen === "myfollowups") {
+      populateMyFollowupFilters(computeMyFollowupRows());
+      updateMyFollowupsClearButton();
+      renderMyFollowupsTable();
+    }
   } catch (err) {
     alert(err.message);
   }

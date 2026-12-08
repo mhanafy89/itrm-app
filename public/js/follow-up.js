@@ -145,17 +145,76 @@ function computeMyFollowupRows() {
   return out;
 }
 
+function setMyFollowupFilterOptions(selectId, defaultLabel, options) {
+  const select = document.getElementById(selectId);
+  const oldValue = select.value;
+  select.innerHTML = `<option value="">${escapeHtml(defaultLabel)}</option>` + options
+    .map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join("");
+  if (options.some(([value]) => value === oldValue)) select.value = oldValue;
+}
+
+function populateMyFollowupFilters(rows) {
+  const units = new Map();
+  const priorities = new Map();
+  const stages = new Map();
+  const statuses = new Map();
+  for (const { record } of rows) {
+    if (record.business_unit_id != null) units.set(String(record.business_unit_id), record.business_unit || "(Unnamed)");
+    else units.set("__none__", "Unassigned");
+    if (record.priority_id != null) priorities.set(String(record.priority_id), record.priority || "(Unnamed)");
+    else priorities.set("__none__", "Unassigned");
+    stages.set(String(record.stage || "Unspecified"), String(record.stage || "Unspecified"));
+    statuses.set(String(record.status || "Unspecified"), String(record.status || "Unspecified"));
+  }
+  setMyFollowupFilterOptions("myFollowupsBusinessUnit", "All Business Units", [...units.entries()].sort((a, b) => a[1].localeCompare(b[1])));
+  setMyFollowupFilterOptions("myFollowupsPriority", "All Priorities", [...priorities.entries()].sort((a, b) => a[1].localeCompare(b[1])));
+  setMyFollowupFilterOptions("myFollowupsStage", "All Stages", [...stages.entries()].sort((a, b) => a[1].localeCompare(b[1])));
+  setMyFollowupFilterOptions("myFollowupsStatus", "All Statuses", [...statuses.entries()].sort((a, b) => a[1].localeCompare(b[1])));
+}
+
+function filterMyFollowupRows(rows) {
+  const search = document.getElementById("myFollowupsSearch").value.trim().toLowerCase();
+  const type = document.getElementById("myFollowupsType").value;
+  const unit = document.getElementById("myFollowupsBusinessUnit").value;
+  const stage = document.getElementById("myFollowupsStage").value;
+  const status = document.getElementById("myFollowupsStatus").value;
+  const priority = document.getElementById("myFollowupsPriority").value;
+  return rows.filter(({ type: rowType, record, refNo }) => {
+    if (type && rowType !== type) return false;
+    if (unit === "__none__" ? record.business_unit_id != null : unit && String(record.business_unit_id) !== unit) return false;
+    if (priority === "__none__" ? record.priority_id != null : priority && String(record.priority_id) !== priority) return false;
+    if (stage && String(record.stage || "Unspecified") !== stage) return false;
+    if (status && String(record.status || "Unspecified") !== status) return false;
+    if (search && ![refNo, record.cr, record.title].some((value) => String(value || "").toLowerCase().includes(search))) return false;
+    return true;
+  });
+}
+
+function updateMyFollowupsClearButton() {
+  const active = document.getElementById("myFollowupsSearch").value || document.getElementById("myFollowupsType").value ||
+    document.getElementById("myFollowupsBusinessUnit").value || document.getElementById("myFollowupsStage").value ||
+    document.getElementById("myFollowupsStatus").value ||
+    document.getElementById("myFollowupsPriority").value;
+  document.getElementById("myFollowupsClearFilters").classList.toggle("hidden", !active);
+}
+
 function renderMyFollowupsTable() {
   const tbody = document.getElementById("myFollowupsBody");
   const footer = document.getElementById("myFollowupsFooter");
-  const rows = computeMyFollowupRows();
+  const allRows = computeMyFollowupRows();
+  const rows = filterMyFollowupRows(allRows);
 
-  if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="empty">You're not following anything yet. Use the \u2606 star button to follow a request or incident.</td></tr>`;
+  if (!allRows.length) {
+    tbody.innerHTML = `<tr><td colspan="10" class="empty">You're not following anything yet. Use the \u2606 star button to follow a request or incident.</td></tr>`;
     footer.textContent = "0 records";
     return;
   }
-  footer.textContent = `${rows.length} record${rows.length !== 1 ? "s" : ""}`;
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="10" class="empty">No followed records match these filters.</td></tr>`;
+    footer.textContent = `0 of ${allRows.length} followed records`;
+    return;
+  }
+  footer.textContent = `${rows.length} of ${allRows.length} followed records`;
 
   tbody.innerHTML = rows.map((f) => {
     const r = f.record;
@@ -166,6 +225,7 @@ function renderMyFollowupsTable() {
       <td>${escapeHtml(r.business_unit)}</td>
       <td>${escapeHtml(r.stage)}</td>
       <td>${escapeHtml(r.status)}</td>
+      <td>${escapeHtml(r.priority_rank ?? "")}</td>
       <td>${escapeHtml(r.priority)}</td>
       <td>${escapeHtml(r.tech_owner)}</td>
       <td><button type="button" class="btn btn-ghost myfollowups-unfollow" data-type="${f.type}" data-id="${r.id}">Unfollow</button></td>
@@ -175,6 +235,8 @@ function renderMyFollowupsTable() {
 
 async function loadMyFollowupsData() {
   await Promise.all([loadRequests(), loadIncidents(), loadFollowedIds()]);
+  populateMyFollowupFilters(computeMyFollowupRows());
+  updateMyFollowupsClearButton();
   renderMyFollowupsTable();
 }
 
@@ -189,6 +251,16 @@ function wireMyFollowupsEvents() {
     if (row) openFollowupRecord(row.dataset.type, Number(row.dataset.id));
   });
   document.getElementById("myFollowupsRefreshBtn").addEventListener("click", loadMyFollowupsData);
+  for (const id of ["myFollowupsType", "myFollowupsBusinessUnit", "myFollowupsStage", "myFollowupsStatus", "myFollowupsPriority"]) {
+    document.getElementById(id).addEventListener("change", () => { updateMyFollowupsClearButton(); renderMyFollowupsTable(); });
+  }
+  document.getElementById("myFollowupsSearch").addEventListener("input", () => { updateMyFollowupsClearButton(); renderMyFollowupsTable(); });
+  document.getElementById("myFollowupsClearFilters").addEventListener("click", () => {
+    document.getElementById("myFollowupsSearch").value = "";
+    for (const id of ["myFollowupsType", "myFollowupsBusinessUnit", "myFollowupsStage", "myFollowupsStatus", "myFollowupsPriority"]) document.getElementById(id).value = "";
+    updateMyFollowupsClearButton();
+    renderMyFollowupsTable();
+  });
 }
 
 // ---- Dashboard screen: KPI tiles + breakdowns summarizing both trackers. ----
