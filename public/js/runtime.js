@@ -646,6 +646,7 @@ async function loadData() {
 function switchScreen(screen) {
   if (state.screen === screen) return;
   state.screen = screen;
+  configureDateFilterOptions();
   state.selectedIds.clear();
   document.querySelectorAll(".screen-tab").forEach((t) => t.classList.toggle("active", t.dataset.screen === screen));
 

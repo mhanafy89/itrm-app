@@ -1,4 +1,5 @@
 function wireEvents() {
+  configureDateFilterOptions();
   document.getElementById("newRequestBtn").addEventListener("click", () => openForm(null));
   document.getElementById("closeFormBtn").addEventListener("click", closeForm);
   document.getElementById("overlay").addEventListener("click", closeForm);
@@ -108,6 +109,13 @@ function wireEvents() {
   document.getElementById("bulkEditApplyBtn").addEventListener("click", handleBulkEditApply);
 
   document.getElementById("searchInput").addEventListener("input", () => { updateClearFiltersBtn(); renderTable(); });
+  for (const id of ["dateFieldFilter", "dateFromFilter", "dateToFilter"]) {
+    document.getElementById(id).addEventListener("change", () => {
+      updateDateFilterControls();
+      updateClearFiltersBtn();
+      renderTable();
+    });
+  }
   document.getElementById("clearFiltersBtn").addEventListener("click", clearFilters);
   document.getElementById("viewToggle").addEventListener("click", (e) => {
     const btn = e.target.closest(".view-toggle-btn");

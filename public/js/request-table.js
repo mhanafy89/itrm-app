@@ -1,3 +1,49 @@
+const REQUEST_DATE_FILTER_FIELDS = [
+  ["submission_date", "Submission Date"], ["brd_signed_date", "BRD Signed Date"],
+  ["analysis_planned_start_date", "BA Planned Start"], ["analysis_planned_end_date", "BA Planned End"],
+  ["dev_planned_start_date", "Development Planned Start"], ["dev_planned_end_date", "Development Planned End"],
+  ["qa_planned_start_date", "QA Planned Start"], ["qa_planned_end_date", "QA Planned End"],
+  ["uat_planned_start_date", "UAT Planned Start"], ["uat_planned_date", "UAT Planned End"],
+  ["cab_date", "CAB Date"], ["deployment_planned_end_date", "Deployment Planned End"], ["closed_date", "Closed Date"],
+  ["created_at", "Created Date"], ["updated_at", "Last Updated"],
+];
+
+const INCIDENT_DATE_FILTER_FIELDS = [
+  ["dev_planned_start_date", "Development Planned Start"], ["dev_planned_end_date", "Development Planned End"],
+  ["qa_planned_start_date", "QA Planned Start"], ["qa_planned_end_date", "QA Planned End"],
+  ["uat_planned_start_date", "UAT Planned Start"], ["uat_planned_date", "UAT Planned End"],
+  ["cab_date", "CAB Date"], ["deployment_planned_end_date", "Deployment Planned End"], ["closed_date", "Closed Date"],
+  ["created_at", "Created Date"], ["updated_at", "Last Updated"],
+];
+
+function configureDateFilterOptions() {
+  const select = document.getElementById("dateFieldFilter");
+  if (!select) return;
+  const oldValue = select.value;
+  const fields = state.screen === "incidents" ? INCIDENT_DATE_FILTER_FIELDS : REQUEST_DATE_FILTER_FIELDS;
+  select.innerHTML = `<option value="">Choose a date field</option>${fields.map(([key, label]) => `<option value="${key}">${escapeHtml(label)}</option>`).join("")}`;
+  select.value = fields.some(([key]) => key === oldValue) ? oldValue : "";
+  updateDateFilterControls();
+}
+
+function updateDateFilterControls() {
+  const field = document.getElementById("dateFieldFilter");
+  if (!field) return;
+  const from = document.getElementById("dateFromFilter");
+  const to = document.getElementById("dateToFilter");
+  const enabled = !!field.value;
+  from.disabled = !enabled;
+  to.disabled = !enabled;
+  from.max = to.value || "";
+  to.min = from.value || "";
+  const invalidRange = from.value && to.value && from.value > to.value;
+  const hint = document.getElementById("dateFilterHint");
+  hint.textContent = invalidRange
+    ? "The start date must be on or before the end date."
+    : "Dates are inclusive. Choose one date field to filter by.";
+  hint.classList.toggle("filter-error", !!invalidRange);
+}
+
 function applyFilters(rows) {
   if (state.viewMode !== "all") {
     rows = rows.filter((r) => isClosedRecord(r) === (state.viewMode === "closed"));
@@ -12,6 +58,9 @@ function applyFilters(rows) {
   const techOwnerFilter = getMultiSelectValues("filterTechOwner");
   const systemFilter = getMultiSelectValues("filterSystem");
   const rmFilter = getMultiSelectValues("filterRm");
+  const dateField = document.getElementById("dateFieldFilter")?.value || "";
+  const dateFrom = document.getElementById("dateFromFilter")?.value || "";
+  const dateTo = document.getElementById("dateToFilter")?.value || "";
   const idField = state.screen === "incidents" ? "incident_id" : "br_no";
   if (search) rows = rows.filter((r) => [r[idField], r.title, r.description, r.cr].some((f) => (f || "").toLowerCase().includes(search)));
   if (stageFilter.length) rows = rows.filter((r) => stageFilter.includes(String(r.stage_id)));
@@ -23,6 +72,10 @@ function applyFilters(rows) {
   if (techOwnerFilter.length) rows = rows.filter((r) => String(r.tech_owner_ids || "").split(",").some((id) => techOwnerFilter.includes(id)));
   if (rmFilter.length) rows = rows.filter((r) => rmFilter.includes(String(r.rm_id)));
   if (systemFilter.length) rows = rows.filter((r) => String(r.system_ids || "").split(",").some((id) => systemFilter.includes(id)));
+  if (dateField && (dateFrom || dateTo)) rows = rows.filter((r) => {
+    const date = String(r[dateField] || "").slice(0, 10);
+    return !!date && (!dateFrom || date >= dateFrom) && (!dateTo || date <= dateTo);
+  });
   if (document.getElementById("staleFilterBtn")?.classList.contains("active")) {
     rows = rows.filter((r) => r.is_stale == 1);
   }
@@ -34,6 +87,7 @@ function applyFilters(rows) {
 
 function hasActiveFilters() {
   if (document.getElementById("searchInput").value.trim()) return true;
+  if (document.getElementById("dateFromFilter")?.value || document.getElementById("dateToFilter")?.value) return true;
   if (FILTER_MULTISELECTS.some(({ id }) => getMultiSelectValues(id).length > 0)) return true;
   if (document.getElementById("staleFilterBtn")?.classList.contains("active")) return true;
   return document.querySelectorAll("#flagFiltersSection .filter-flag-btn.active").length > 0;
@@ -45,6 +99,10 @@ function updateClearFiltersBtn() {
 
 function clearFilters() {
   document.getElementById("searchInput").value = "";
+  document.getElementById("dateFieldFilter").value = "";
+  document.getElementById("dateFromFilter").value = "";
+  document.getElementById("dateToFilter").value = "";
+  updateDateFilterControls();
   FILTER_MULTISELECTS.forEach(({ id }) => {
     document.querySelectorAll(`#${id} .multi-select-dropdown input[type=checkbox]`).forEach((cb) => { cb.checked = false; });
     resetDropdownSearch(id);
@@ -73,6 +131,9 @@ function persistSavedFilters(list) {
 function getCurrentFilterState() {
   return {
     search: document.getElementById("searchInput").value.trim(),
+    dateField: document.getElementById("dateFieldFilter").value,
+    dateFrom: document.getElementById("dateFromFilter").value,
+    dateTo: document.getElementById("dateToFilter").value,
     filters: Object.fromEntries(FILTER_MULTISELECTS.map(({ id }) => [id, getMultiSelectValues(id)])),
     flags: [...document.querySelectorAll("#flagFiltersSection .filter-flag-btn.active")].map((b) => b.dataset.flag),
   };
@@ -80,6 +141,12 @@ function getCurrentFilterState() {
 
 function applyFilterState(saved) {
   document.getElementById("searchInput").value = saved.search || "";
+  const dateField = document.getElementById("dateFieldFilter");
+  const validDateField = [...dateField.options].some((option) => option.value && option.value === saved.dateField);
+  dateField.value = validDateField ? saved.dateField : "";
+  document.getElementById("dateFromFilter").value = validDateField ? (saved.dateFrom || "") : "";
+  document.getElementById("dateToFilter").value = validDateField ? (saved.dateTo || "") : "";
+  updateDateFilterControls();
   for (const { id } of FILTER_MULTISELECTS) {
     const active = new Set(saved.filters?.[id] || []);
     document.querySelectorAll(`#${id} .multi-select-dropdown input[type=checkbox]`).forEach((cb) => {

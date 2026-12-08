@@ -17,6 +17,12 @@
       <input id="searchInput" type="search" placeholder="Search title, BR No, CR, description..." />
       <span class="filter-summary">Filter the register to find a record quickly</span>
     </section>
+    <section class="filters date-range-filters" aria-label="Date range filter">
+      <label>Date field<select id="dateFieldFilter"><option value="">Choose a date field</option></select></label>
+      <label>From<input type="date" id="dateFromFilter" disabled /></label>
+      <label>To<input type="date" id="dateToFilter" disabled /></label>
+      <span id="dateFilterHint" class="filter-summary">Dates are inclusive. Choose one date field to filter by.</span>
+    </section>
     <section class="filters">
       <div class="multi-select" id="filterStage" data-all-label="All Stages" data-count-suffix="Stages">
         <button type="button" class="multi-select-trigger">All Stages</button>
