@@ -372,6 +372,7 @@ function wireEvents() {
 
   wireImportWizard();
   wireFollowupEvents();
+  wireOwnershipWorkload();
   wireCalendarEvents();
   wireMyFollowupsEvents();
   wireDashboardEvents();

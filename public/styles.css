@@ -1338,6 +1338,25 @@ label.field-disabled .btn-add {
 }
 
 /* ---- Dashboard screen ---- */
+.ownership-workload-screen { width: min(1500px, 96vw); display: flex; flex-direction: column; gap: 14px; }
+.ownership-workload-screen.hidden { display: none; }
+.ownership-workload-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.ownership-workload-toolbar h2 { margin: 0; font-size: 19px; }
+.workload-note { margin: 5px 0 0; color: var(--text-muted); font-size: 12px; }
+.workload-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 12px; background: var(--panel-bg); border: 1px solid var(--border); border-radius: var(--radius); }
+.workload-filters label { display: grid; gap: 5px; min-width: 190px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.workload-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: 13px; }
+.workload-table th { position: sticky; top: 0; z-index: 1; background: var(--bg); color: var(--text-muted); text-align: left; white-space: nowrap; font-size: 12px; }
+.workload-table th, .workload-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.workload-count-link { min-width: 30px; padding: 2px 6px; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 4px; font: inherit; font-weight: 700; cursor: pointer; }
+.workload-count-link:hover { text-decoration: underline; }
+.workload-detail { margin-top: 10px; }
+.workload-detail h3 { margin: 0 0 8px; font-size: 15px; }
+.workload-detail.hidden { display: none; }
+.workload-detail .clickable-row { cursor: pointer; }
+.workload-detail .clickable-row:hover td { background: var(--ink-soft); }
+
+/* ---- Dashboard screen ---- */
 .dashboard-screen.hidden { display: none; }
 .dashboard-screen { display: flex; flex-direction: column; gap: 20px; width: min(1100px, 96vw); }
 .dashboard-toolbar { display: flex; justify-content: flex-end; }

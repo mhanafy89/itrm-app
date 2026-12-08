@@ -1,0 +1,29 @@
+<section id="ownershipWorkloadScreen" class="ownership-workload-screen hidden">
+  <div class="ownership-workload-toolbar">
+    <div>
+      <h2>Ownership &amp; Workload</h2>
+      <p class="workload-note">Stage and status are shown together. Work assigned to multiple tech owners counts for each owner.</p>
+    </div>
+    <button type="button" id="workloadRefreshBtn" class="btn">&#8635; Refresh</button>
+  </div>
+  <div class="workload-filters">
+    <label>Business Unit<select id="workloadBusinessUnit"><option value="">All Business Units</option></select></label>
+    <label>Work Type<select id="workloadType"><option value="all">Requests &amp; Incidents</option><option value="requests">Business Requests</option><option value="incidents">Incidents</option></select></label>
+    <label>Stage &amp; Status<select id="workloadStageStatus"><option value="">All Stages &amp; Statuses</option></select></label>
+  </div>
+  <div id="workloadHealthNote" class="workload-note"></div>
+  <section class="table-wrap">
+    <table class="workload-table">
+      <thead><tr><th>Role</th><th>Owner</th><th>Business Requests</th><th>Incidents</th><th>Total</th><th>Overdue</th><th>At-Risk SLA</th><th>Breached SLA</th></tr></thead>
+      <tbody id="workloadBody"><tr><td colspan="8" class="empty">Loading...</td></tr></tbody>
+    </table>
+  </section>
+  <div id="workloadFooter" class="table-footer"></div>
+  <section id="workloadDetailSection" class="workload-detail hidden">
+    <h3 id="workloadDetailTitle"></h3>
+    <div class="table-wrap"><table class="workload-table">
+      <thead><tr><th>Type</th><th>Reference</th><th>Title</th><th>Business Unit</th><th>Stage — Status</th><th>Priority</th><th>Due Date</th><th>SLA Health</th></tr></thead>
+      <tbody id="workloadDetailBody"></tbody>
+    </table></div>
+  </section>
+</section>

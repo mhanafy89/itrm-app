@@ -13,6 +13,7 @@
       "/js/follow-up.js",
       "/js/calendar.js",
       "/js/stage-sla.js",
+      "/js/ownership-workload.js",
       "/js/request-table.js",
       "/js/request-form.js",
       "/js/request-details.js",

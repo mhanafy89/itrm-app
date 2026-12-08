@@ -1,6 +1,7 @@
 // ---- Follow-up screen: flag records whose current stage's planned end date ----
 // ---- is overdue or due within the next few days.                            ----
 const STAGE_DUE_DATE_FIELDS = {
+  ba: { field: "analysis_planned_end_date", label: "Analysis Planned End" },
   analysis: { field: "analysis_planned_end_date", label: "Analysis Planned End" },
   development: { field: "dev_planned_end_date", label: "Dev Planned End" },
   qa: { field: "qa_planned_end_date", label: "QA Planned End" },

@@ -630,7 +630,8 @@ async function loadIncidents() {
 }
 
 async function loadData() {
-  if (state.screen === "calendar") await loadCalendarData();
+  if (state.screen === "workload") await loadOwnershipWorkload();
+  else if (state.screen === "calendar") await loadCalendarData();
   else if (state.screen === "followup") await loadFollowupData();
   else if (state.screen === "myfollowups") await loadMyFollowupsData();
   else if (state.screen === "incidents") await loadIncidents();
@@ -652,21 +653,28 @@ function switchScreen(screen) {
   const isMyFollowups = screen === "myfollowups";
   const isDashboard = screen === "dashboard";
   const isStageSla = screen === "stagesla";
+  const isWorkload = screen === "workload";
   const isBa = screen === "ba";
   const isCalendar = screen === "calendar";
-  document.getElementById("listScreen").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isBa || isCalendar);
+  document.getElementById("listScreen").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isWorkload || isBa || isCalendar);
   document.getElementById("baScreen").classList.toggle("hidden", !isBa);
   document.getElementById("calendarScreen").classList.toggle("hidden", !isCalendar);
   document.getElementById("followupScreen").classList.toggle("hidden", !isFollowup);
   document.getElementById("myFollowupsScreen").classList.toggle("hidden", !isMyFollowups);
   document.getElementById("dashboardScreen").classList.toggle("hidden", !isDashboard);
   document.getElementById("stageSlaScreen").classList.toggle("hidden", !isStageSla);
-  document.getElementById("newRequestBtn").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isBa || isCalendar);
+  document.getElementById("ownershipWorkloadScreen").classList.toggle("hidden", !isWorkload);
+  document.getElementById("newRequestBtn").classList.toggle("hidden", isFollowup || isMyFollowups || isDashboard || isStageSla || isWorkload || isBa || isCalendar);
 
   if (isBa || isCalendar) { loadData(); return; }
 
   if (isStageSla) {
     loadStageSlaScreen();
+    return;
+  }
+
+  if (isWorkload) {
+    loadOwnershipWorkload();
     return;
   }
 
